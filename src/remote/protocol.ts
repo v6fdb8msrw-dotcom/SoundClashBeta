@@ -1,5 +1,5 @@
 import { allFull, drawer, isT, leader, N, parts, pcol, pickOrder, picks, pname, pts, roundScore, target, voteTotal, wins } from '../core/game'
-import type { State, Track } from '../core/types'
+import type { RpsSign, State, Track } from '../core/types'
 import { picOf } from '../services/catalog'
 
 /**
@@ -81,6 +81,18 @@ export interface HostView {
   voters: Record<number, Role[]>
   /** Spielleiter (Spieler 1): Knöpfe, die gerade auch am Hauptgerät stehen. */
   ctl: CtlButton[]
+  /** Schere-Stein-Papier bei Stimmengleichheit (MECHANIK §13). Die Zeichen der laufenden Runde bleiben geheim. */
+  rps: RpsView | null
+}
+
+export interface RpsView {
+  key: string
+  alive: number[]
+  /** wer in der laufenden Runde schon gewählt hat (nicht was) */
+  picked: number[]
+  n: number
+  last: NonNullable<State['rps']>['last']
+  winner: number | null
 }
 
 /** Ein Knopf der Spielleiter-Steuerung (Spieler 1 bedient das Hauptgerät vom Handy aus). */
@@ -231,6 +243,7 @@ export function buildView(S: State, extra: ViewExtra = { nowPlaying: null, onlin
     online: extra.online,
     voters: extra.voters,
     ctl: ctlButtons(S, extra.playingKey ?? null),
+    rps: S.rps ? { key: S.rps.key, alive: S.rps.alive, picked: S.rps.alive.filter((p) => !!S.rps!.picks[p]), n: S.rps.n, last: S.rps.last, winner: S.rps.winner } : null,
   }
 }
 
@@ -251,6 +264,7 @@ export type PhoneMsg =
   | { t: 'listenNext' }
   | { t: 'favToggle'; name: string }
   | { t: 'ctl'; a: CtlAction; p?: number }
+  | { t: 'rps'; v: RpsSign; n: number }
 
 /** Antwort des Hosts an ein Handy (z. B. eigene Stimme). */
 export interface PhoneState {

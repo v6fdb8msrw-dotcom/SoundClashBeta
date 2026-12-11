@@ -11,6 +11,7 @@ import { burstAt } from '../ui/Fx'
 import { ArtImg, AvImg, Btn, Tilt, useAudio } from '../ui/primitives'
 import { Vinyl } from '../ui/Vinyl'
 import { QrCorner } from '../ui/PairPanel'
+import { RpsStage } from './RpsStage'
 import { useHost } from '../ui/PairDialog'
 import { voterRoles } from '../remote/host'
 import { Crown, ExternalLink, Hand, Monitor, Music2, Pause, Play, RotateCcw } from '../ui/icons'
@@ -206,7 +207,7 @@ export function Duel({ S }: { S: State }) {
         {S.phoneMode && S.audience && S.votePhase === 'tally' ? <p className="lede vs-lede">Alle Songs gehört – jetzt am Handy abstimmen</p> : null}
         {sd ? (
           <p className="lede">
-            {sameArt(S) ? (
+            {sameArt(S) || new Set(parts(S).map((q) => sdArt(S, q))).size === 1 ? (
               <>
                 Alle haben <span style={{ color: 'var(--primary)' }}>{sdArt(S, parts(S)[0]) || ''}</span> {'— '}
               </>
@@ -228,6 +229,7 @@ export function Duel({ S }: { S: State }) {
           cards
         )}
       </div>
+      {S.audience && done && S.rps ? <RpsStage S={S} /> : null}
       {S.audience ? (
         done ? (
           <div className="row" style={{ marginTop: 16 }}>
@@ -238,7 +240,7 @@ export function Duel({ S }: { S: State }) {
             ) : (
               <>
                 <span className="hint" style={{ width: '100%', margin: '0 0 8px' }}>
-                  Stimmengleichheit — tippt gemeinsam:
+                  {S.rps ? 'Handy fehlt? Dann entscheidet gemeinsam:' : 'Stimmengleichheit — tippt gemeinsam:'}
                 </span>
                 {parts(S).map((q) => (
                   <Btn key={q} style={{ background: pcol(S, q), color: '#160806' }} data-vwin={q} onClick={() => dispatch({ type: 'vwin', p: q })}>

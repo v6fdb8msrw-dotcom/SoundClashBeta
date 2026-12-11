@@ -130,6 +130,16 @@ export interface DecadeState {
   stealPick?: number | null
 }
 
+export type RpsSign = 'rock' | 'paper' | 'scissors'
+export interface RpsState {
+  key: string
+  alive: number[]
+  picks: Record<number, RpsSign>
+  n: number
+  last: { n: number; picks: Record<number, RpsSign>; out: number[]; draw: boolean } | null
+  winner: number | null
+}
+
 export interface State {
   screen: Screen
   pendingMode: string | null
@@ -190,6 +200,12 @@ export interface State {
   /** Handy-Modus: Abspiel-Reihenfolge des aktuellen Duells und der gerade laufende Song. */
   /** Handy-Modus: Songs werden Spieler für Spieler aufgedeckt (shown) und abgespielt (paused = angehalten). */
   listen: { order: number[]; idx: number; shown: boolean; paused: boolean } | null
+  /**
+   * Schere-Stein-Papier bei Stimmengleichheit (nur Handy-Modus, Tims Wunsch, MECHANIK §13).
+   * alive = wer noch im Rennen ist, picks = Zeichen der laufenden Runde (geheim, nur am Hauptgerät),
+   * last = Auflösung der letzten Runde (für die Animation), winner = Sieger.
+   */
+  rps?: RpsState | null
   /** Laufende Raddrehung: Zielsegment (im Original die Variablen spinning/tg). */
   spin: { target: number; n: number } | null
   gs?: GuessState

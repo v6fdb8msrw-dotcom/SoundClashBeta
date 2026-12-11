@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { env } from '../app/store'
 import { N, pname, pts } from '../core/game'
 import { Vinyl } from './Vinyl'
+import { Crown } from './icons'
 import type { State } from '../core/types'
 
 /**
@@ -17,6 +18,17 @@ interface Cut {
   /** Art der Wisch-Überblendung */
   kind: 'roll' | 'battle' | 'vs' | 'plain' | 'final'
   num?: number
+  /** Großer Show-Übergang (Jackbox-Stil) für Rundenstart, erste Battle und Abpfiff */
+  show?: boolean
+}
+
+/** Die drei großen Momente (Tims Wunsch): Rundenstart → Rad, Rad → erste Battle, Battles → Siegerehrung. */
+function showOf(cut: Cut | null, prevKey: string | null): Cut | null {
+  if (!cut) return cut
+  if (cut.kind === 'roll') return { ...cut, show: true, title: cut.title, sub: cut.sub }
+  if (prevKey && prevKey.startsWith('draft') && /^(pick|songs|duel|listen)-/.test(cut.key)) return { ...cut, key: cut.key, title: 'Let’s Battle', sub: 'Die Songs entscheiden', kind: 'battle', show: true, num: undefined }
+  if (cut.key.startsWith('round-') || cut.key === 'final') return { ...cut, show: true }
+  return cut
 }
 
 /**
@@ -83,7 +95,7 @@ function cutOf(S: State, prevKey: string | null): Cut | null {
 
 export function SceneCut({ S }: { S: State }) {
   const last = useRef<string | null>(null)
-  const cut = cutOf(S, last.current)
+  const cut = showOf(cutOf(S, last.current), last.current)
   const [shown, setShown] = useState<Cut | null>(null)
   const key = cut?.key ?? null
   useEffect(() => {
@@ -91,15 +103,60 @@ export function SceneCut({ S }: { S: State }) {
     last.current = key
     if (!cut || env.reduce) return
     setShown(cut)
-    const t = setTimeout(() => setShown(null), WIPE * 1000 + 50)
+    const t = setTimeout(() => setShown(null), (cut.show ? SHOW : WIPE) * 1000 + 50)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   if (!shown) return null
-  return <Wipe cut={shown} />
+  return shown.show ? <Show cut={shown} /> : <Wipe cut={shown} />
 }
 
 const WIPE = 2.8
+const SHOW = 3
+
+/**
+ * Großer Show-Übergang (Jackbox-/Mario-Party-Stil): schräge Farbbänder in den Album-Farben schießen
+ * versetzt ins Bild, der Titel knallt mit Überschwung herein, ein Strahlenkranz dreht sich dahinter,
+ * dann ziehen die Bänder nach rechts ab. Nur Verschieben und Skalieren (GPU), blockiert keine Eingaben.
+ */
+function Show({ cut }: { cut: Cut }) {
+  const bands = ['b1', 'b2', 'b3', 'b4']
+  const ease = [0.7, 0, 0.2, 1] as const
+  return (
+    <div className={'showcut sc-' + cut.kind} key={cut.key} aria-hidden>
+      {bands.map((b, i) => (
+        <motion.div
+          key={b}
+          className={'sc-band ' + b}
+          initial={{ x: '-130%' }}
+          animate={{ x: ['-130%', '0%', '0%', '130%'] }}
+          transition={{ duration: SHOW, times: [0, 0.16, 0.8, 0.97], ease, delay: i * 0.05 }}
+        />
+      ))}
+      <motion.div className="sc-rays" initial={{ opacity: 0, scale: 0.4, rotate: 0 }} animate={{ opacity: [0, 0.9, 0.9, 0], scale: [0.4, 1, 1.1, 1.3], rotate: 70 }} transition={{ duration: SHOW, times: [0.12, 0.25, 0.75, 0.88], ease: 'easeOut' }} />
+      <motion.div className="sc-card" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0], x: [0, 0, 0, 160] }} transition={{ duration: SHOW, times: [0.17, 0.2, 0.76, 0.86] }}>
+        {cut.kind === 'roll' ? (
+          <motion.span className="sc-icon" initial={{ x: -220, rotate: -360, opacity: 0 }} animate={{ x: 0, rotate: 0, opacity: 1 }} transition={{ delay: SHOW * 0.2, duration: 0.7, ease: [0.2, 0.9, 0.25, 1] }}>
+            <Vinyl spinning size={96} />
+          </motion.span>
+        ) : null}
+        {cut.kind === 'final' ? (
+          <motion.span className="sc-icon sc-crown" initial={{ y: -80, rotate: -25, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} transition={{ delay: SHOW * 0.24, type: 'spring', stiffness: 300, damping: 12 }}>
+            <Crown size={74} strokeWidth={1.6} />
+          </motion.span>
+        ) : null}
+        <motion.b className="sc-title" initial={{ scale: 2.6, rotate: -6, opacity: 0 }} animate={{ scale: [2.6, 0.92, 1.04, 1], rotate: [-6, 2, -1.5, -2], opacity: [0, 1, 1, 1] }} transition={{ delay: SHOW * 0.19, duration: 0.65, times: [0, 0.55, 0.8, 1], ease: 'easeOut' }}>
+          {cut.title}
+        </motion.b>
+        {cut.sub ? (
+          <motion.small className="sc-sub" initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: SHOW * 0.32, type: 'spring', stiffness: 320, damping: 20 }}>
+            {cut.sub}
+          </motion.small>
+        ) : null}
+      </motion.div>
+    </div>
+  )
+}
 
 /**
  * Wisch-Überblendung von links nach rechts: eine Fläche in den Farben des gewählten Albums gleitet

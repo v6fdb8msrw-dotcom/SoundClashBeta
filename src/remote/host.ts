@@ -120,6 +120,9 @@ function canAct(S: State, role: Role | null, m: PhoneMsg): boolean {
       // Für den eigenen Song kann man nicht stimmen (Tims Vorgabe, MECHANIK §11)
       if (m.p === role) return false
       return S.screen === 'duel' && S.audience && S.votePhase === 'tally' && m.key === duelKey(S) && (S.sd ? !!(S.sdArt && S.sdArt[m.p]) : m.p >= 1 && m.p <= S.players)
+    case 'rps':
+      // nur Spieler, die im Gleichstand noch drin sind, und nur für die laufende Runde
+      return typeof role === 'number' && S.screen === 'duel' && !!S.rps && !S.rps.winner && S.rps.alive.includes(role) && !S.rps.picks[role] && m.n === S.rps.n
     case 'spin':
       return role !== 'audience' && S.screen === 'draft' && !S.pending && !S.spin && !allFull(S) && drawer(S) === role
     case 'place':
@@ -174,6 +177,8 @@ function onPhone(m: PhoneMsg, peerId: string) {
       notify()
       return
     }
+    case 'rps':
+      return dispatch({ type: 'rpsPick', p: ph.role as number, v: m.v })
     case 'spin':
       return dispatch({ type: 'spin' })
     case 'place':

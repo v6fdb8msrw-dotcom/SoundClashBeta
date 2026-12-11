@@ -1501,3 +1501,116 @@
   background: var(--pc, var(--primary));
   color: #111;
 }
+
+/* ---------- Schere-Stein-Papier am Handy (MECHANIK §13) ---------- */
+.r-rps {
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.r-rps::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 140%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 22%, transparent), transparent);
+  animation: rRpsGlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes rRpsGlow {
+  to {
+    transform: translateY(14%) scale(1.15);
+    opacity: 0.6;
+  }
+}
+.r-rps-q {
+  margin: 6px 0 14px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.r-rps-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.r-rps-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 6px 14px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--primary) 28%, transparent), transparent 70%),
+    color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+    0 14px 30px -18px var(--primary);
+}
+.r-rps-btn svg {
+  color: var(--primary);
+  filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--primary) 55%, transparent));
+}
+.r-rps-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+.r-rps-wait b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+}
+.r-rps-wait small {
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.r-rps-chosen {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  color: var(--on-neon);
+  background: radial-gradient(circle at 35% 30%, var(--primary-soft), var(--primary));
+  box-shadow: 0 16px 40px -12px var(--primary);
+}
+.r-rps-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pc) 50%, transparent);
+  color: var(--text);
+}
+.r-rps-chip.on {
+  background: color-mix(in srgb, var(--pc) 30%, transparent);
+}
+.r-rps-win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+.r-rps-win b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 30px;
+  color: var(--pc);
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-rps::before {
+    animation: none;
+  }
+}

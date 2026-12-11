@@ -416,3 +416,22 @@ Spieler genau wie für 2–6. Turniere bleiben 1 gegen 1 (Kader 4/8/16).
 5. **Texte:** Spielanleitung und Startkachel sagen „2–8“.
 
 Geprüft mit `tests/acht.spec.ts` (eine ganze Runde mit 8 Spielern, nur neue Fassung).
+
+## 13. Gleichstand und Schere-Stein-Papier (Tims Wunsch, 11.12.2026)
+
+1. **Gleichstand am Rundenende → Sudden Death mit gleichem Künstler:** Alle, die punktgleich vorne
+   liegen, bekommen **denselben** Künstler – einen, der im Lostopf übrig geblieben ist (in keinem Line-up).
+   Ist der Topf leer, kommt er wie bisher aus dem Genre, zuletzt aus dem ganzen Topf.
+   Früher bekam ohne „Gleicher Künstler für alle“ jeder einen eigenen Zufalls-Künstler.
+2. **Stimmengleichheit → Schere-Stein-Papier am Handy** (nur wenn mit Handys gespielt wird,
+   `S.phoneMode`): Nach „Abstimmung schließen“ tippen alle Spieler im Gleichstand geheim Schere, Stein
+   oder Papier am Handy. Sind alle drin, wird am Hauptgerät groß aufgelöst. Alle gleich oder alle drei
+   Zeichen = nochmal; sonst fliegen die Verlierer raus, bis einer übrig ist. Der Sieger bekommt die
+   Punkte wie bei einem normalen Abstimmungssieg („… holt die Punkte“). Gilt auch im Sudden Death.
+   Falls ein Handy fehlt, können die Knöpfe am Hauptgerät weiter gemeinsam entscheiden.
+3. **Ohne Handys** bleibt Stimmengleichheit wie im Original („entscheidet gemeinsam“).
+
+Geprüft mit Unit-Tests in `src/core/game.test.ts`. Gestaltung (kein Regelteil): Intro beim Öffnen,
+große Show-Übergänge bei Rundenstart, erster Battle und Abpfiff, Siegerehrung mit Podest nach jeder
+Runde und am Serienende (`src/ui/Splash.tsx`, `src/ui/SceneCut.tsx`, `src/screens/Podium.tsx`,
+`src/screens/RpsStage.tsx`, `src/styles/ui/show.css`).

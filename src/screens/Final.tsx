@@ -7,6 +7,7 @@ import { AvImg, Btn } from '../ui/primitives'
 import { Crate, Recap, Rivalry, Trophy } from './Results'
 import { share } from './share'
 import { RotateCcw, Trophy as TrophyIcon } from '../ui/icons'
+import { Podium } from './Podium'
 
 const rowIn = (i: number) => ({ initial: env.reduce ? false : ({ opacity: 0, x: -24 } as const), animate: { opacity: 1, x: 0 }, transition: { delay: 0.35 + i * 0.09, type: 'spring' as const, stiffness: 240, damping: 22 } })
 
@@ -81,6 +82,9 @@ export function Final({ S }: { S: State }) {
       <motion.div className="win" initial={env.reduce ? false : { scale: 0.5, opacity: 0, filter: 'blur(16px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 160, damping: 13, delay: 0.2 }}>
         {pname(S, w)}
       </motion.div>
+      {S.series !== 'single' ? (
+        <Podium S={S} delay={2.4} entries={rk.map((r) => ({ p: r.p, v: r.w * 10000 + r.s, sub: r.w + (r.w === 1 ? ' Rundensieg' : ' Rundensiege') }))} />
+      ) : null}
       <div className="card" style={{ maxWidth: 640, margin: '0 auto', textAlign: 'left' }}>
         <p className="kicker">Endstand</p>
         {rk.map((r, i) => (

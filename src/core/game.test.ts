@@ -194,3 +194,79 @@ describe('Handy-Modus (Tims Vorgabe, MECHANIK §11)', () => {
     expect(S.screen).toBe('duel')
   })
 })
+
+describe('Gleichstand und Schere-Stein-Papier (Tims Wunsch, MECHANIK §13)', () => {
+  function toDuel(players: number, opts: { phone: boolean; extra: number }) {
+    let S = run(initialState(), { type: 'load', saved: null }, { type: 'go', to: 'setup' }, { type: 'pick', id: 'phoneMode', v: opts.phone ? '1' : '0' })
+    S = run(S, { type: 'pick', id: 'players', v: String(players) }, { type: 'pick', id: 'size', v: '5' })
+    for (const n of GEN.rnb.artists!.slice(0, players * 5 + opts.extra)) S = run(S, { type: 'poolToggle', name: n })
+    S = run(S, { type: 'start' })
+    while (S.screen === 'draft') {
+      S = run(S, { type: 'spin' }, { type: 'land' })
+      S = run(S, { type: 'place', pos: S.lineup[S.pending!.player].indexOf(null) })
+    }
+    return S
+  }
+  const toVote = (S: State) => {
+    if (S.phoneMode) {
+      for (let p = 1; p <= S.players; p++) S = run(S, { type: 'phoneReady', p })
+      while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+    }
+    return S
+  }
+
+  it('Sudden Death: alle im Gleichstand bekommen denselben übrig gebliebenen Künstler aus dem Topf', () => {
+    let S = toDuel(2, { phone: false, extra: 3 })
+    S = { ...S, audience: false }
+    for (const w of [1, 1, 1, 2, 2]) S = run(S, { type: 'pickNext' }, { type: 'pickNext' }, { type: 'win', p: w })
+    expect(S.sd).toBe(true)
+    expect(S.sdArt![1]).toBe(S.sdArt![2])
+    // aus dem Lostopf, aber keiner, der schon in einem Line-up steht
+    expect(S.pool).toContain(S.sdArt![1])
+    expect([...S.lineup[1], ...S.lineup[2]]).not.toContain(S.sdArt![1])
+  })
+
+  it('Stimmengleichheit im Handy-Modus: Schere-Stein-Papier, bis einer übrig ist', () => {
+    let S = toVote(toDuel(3, { phone: true, extra: 0 }))
+    expect(S.screen).toBe('duel')
+    expect(S.votePhase).toBe('tally')
+    S = run(S, { type: 'bump', p: 1, d: 1 }, { type: 'bump', p: 2, d: 1 }, { type: 'voteClose' })
+    expect(S.voteWinner).toBe(null)
+    expect(S.rps).toMatchObject({ alive: [1, 2], n: 1, winner: null })
+    // P3 ist nicht im Gleichstand und darf nicht mitspielen
+    S = run(S, { type: 'rpsPick', p: 3, v: 'rock' })
+    expect(S.rps!.picks).toEqual({})
+    // beide Stein: Unentschieden, nochmal
+    S = run(S, { type: 'rpsPick', p: 1, v: 'rock' }, { type: 'rpsPick', p: 1, v: 'paper' }, { type: 'rpsPick', p: 2, v: 'rock' })
+    expect(S.rps).toMatchObject({ n: 2, picks: {}, alive: [1, 2], last: { draw: true, picks: { 1: 'rock', 2: 'rock' } } })
+    // Papier schlägt Stein
+    S = run(S, { type: 'rpsPick', p: 2, v: 'rock' }, { type: 'rpsPick', p: 1, v: 'paper' })
+    expect(S.rps).toMatchObject({ winner: 1, alive: [1], last: { draw: false, out: [2] } })
+    expect(S.voteWinner).toBe(1)
+    // danach geht es wie gewohnt mit „holt die Punkte“ weiter
+    S = run(S, { type: 'vwin', p: 1 })
+    expect(S.rps).toBe(null)
+    expect(S.winners[0]).toBe(1)
+  })
+
+  it('drei im Gleichstand: alle drei Zeichen = nochmal, sonst fliegen die Verlierer raus', () => {
+    let S = toVote(toDuel(3, { phone: true, extra: 0 }))
+    S = run(S, { type: 'bump', p: 1, d: 1 }, { type: 'bump', p: 2, d: 1 }, { type: 'bump', p: 3, d: 1 }, { type: 'voteClose' })
+    S = run(S, { type: 'rpsPick', p: 1, v: 'rock' }, { type: 'rpsPick', p: 2, v: 'paper' }, { type: 'rpsPick', p: 3, v: 'scissors' })
+    expect(S.rps).toMatchObject({ alive: [1, 2, 3], last: { draw: true } })
+    S = run(S, { type: 'rpsPick', p: 1, v: 'scissors' }, { type: 'rpsPick', p: 2, v: 'scissors' }, { type: 'rpsPick', p: 3, v: 'paper' })
+    expect(S.rps).toMatchObject({ alive: [1, 2], winner: null, last: { out: [3] } })
+    S = run(S, { type: 'rpsPick', p: 1, v: 'rock' }, { type: 'rpsPick', p: 2, v: 'scissors' })
+    expect(S.voteWinner).toBe(1)
+  })
+
+  it('ohne Handys bleibt Stimmengleichheit wie bisher (gemeinsam entscheiden)', () => {
+    let S = toDuel(2, { phone: false, extra: 0 })
+    S = run(S, { type: 'pickNext' }, { type: 'pickNext' })
+    while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+    expect(S.screen).toBe('duel')
+    S = run(S, { type: 'bump', p: 1, d: 1 }, { type: 'bump', p: 2, d: 1 }, { type: 'voteClose' })
+    expect(S.voteWinner).toBe(null)
+    expect(S.rps ?? null).toBe(null)
+  })
+})

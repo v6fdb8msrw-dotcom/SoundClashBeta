@@ -5,6 +5,7 @@ import type { State } from '../core/types'
 import { AvImg, Btn, Tilt } from '../ui/primitives'
 import { CountUp, Recap } from './Results'
 import { Sparkles, Trophy } from '../ui/icons'
+import { Podium } from './Podium'
 
 /** Rundenende (roundScreen im Original). */
 export function Round({ S }: { S: State }) {
@@ -25,6 +26,14 @@ export function Round({ S }: { S: State }) {
       >
         {pname(S, w)} <Sparkles className="sparkle" />
       </motion.h2>
+      <Podium
+        S={S}
+        delay={2.4}
+        entries={sc
+          .slice()
+          .sort((a, b) => b.s - a.s)
+          .map((x) => ({ p: x.p, v: x.s, sub: x.s + (x.s === 1 ? ' Punkt' : ' Punkte') }))}
+      />
       <div className="cols" style={{ marginTop: 26 }}>
         {Array.from({ length: S.players }, (_, j) => j + 1).map((p, idx) => (
           <motion.div key={p} initial={env.reduce ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + idx * 0.08, type: 'spring', stiffness: 220, damping: 22 }}>

@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { mmss } from '../core/game'
-import type { Track } from '../core/types'
+import type { RpsSign, Track } from '../core/types'
 import { play, stopAudio } from '../services/audio'
 import { picOf } from '../services/catalog'
 import { MQ, TQ, dzSearchArtist, loadTopsFor, onSongQuery, trackList } from '../services/deezer'
 import { Eq, useAudio, useDeezer } from '../ui/primitives'
+import { RPS, RpsIcon, rpsLabel } from '../ui/Rps'
 import { Vinyl } from '../ui/Vinyl'
 import { ask, chooseRole, connect, getClient, subscribeClient } from './client'
 import { viewArtist, type HostView, type Role } from './protocol'
@@ -210,6 +211,81 @@ function MyLineup({ V, me }: { V: HostView; me: number }) {
     <section className="r-card">
       <p className="r-kicker">Dein Line-up · {V.scores[me] || 0} Punkte</p>
       {rows}
+    </section>
+  )
+}
+
+/**
+ * Schere-Stein-Papier am Handy (MECHANIK §13): Wer im Gleichstand ist, tippt geheim sein Zeichen.
+ * Alle anderen sehen, wer schon gewählt hat. Die Auflösung läuft groß am Hauptgerät.
+ */
+function RpsPhone({ V, me, avatars }: { V: HostView; me: Role; avatars: Record<number, string> }) {
+  const R = V.rps!
+  const p = typeof me === 'number' ? me : 0
+  const [mine, setMine] = useState<{ n: number; v: RpsSign } | null>(null)
+  const inGame = !!p && R.alive.includes(p) && !R.winner
+  const picked = R.picked.includes(p) || mine?.n === R.n
+  const last = R.last && R.last.n === R.n - 1 ? R.last : null
+  const wasOut = !!p && !!last && last.out.includes(p)
+  const vsNames = R.alive.map((q) => V.names[q - 1]).join(' vs ')
+  return (
+    <section className={'r-card r-rps' + (R.winner ? ' done' : '')}>
+      <p className="r-kicker">{R.winner ? 'Entschieden' : 'Schere · Stein · Papier' + (R.n > 1 ? ' · Runde ' + R.n : '')}</p>
+      {R.winner ? (
+        <motion.div className="r-rps-win" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }} style={{ ['--pc' as string]: V.colors[R.winner] }}>
+          <Avatar src={avatars[R.winner]} color={V.colors[R.winner]} size={56} />
+          <b>{R.winner === p ? 'Du gewinnst!' : V.names[R.winner - 1] + ' gewinnt'}</b>
+        </motion.div>
+      ) : inGame ? (
+        picked ? (
+          <div className="r-rps-wait">
+            {mine?.n === R.n ? (
+              <motion.span className="r-rps-chosen" initial={{ scale: 0.5, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 15 }}>
+                <RpsIcon v={mine.v} size={54} />
+              </motion.span>
+            ) : null}
+            <b>{mine?.n === R.n ? rpsLabel(mine.v) + ' – gewählt' : 'Gewählt'}</b>
+            <small>Warte auf {R.alive.filter((q) => q !== p && !R.picked.includes(q)).map((q) => V.names[q - 1]).join(', ') || 'die Auflösung'} …</small>
+          </div>
+        ) : (
+          <>
+            <h3 className="r-rps-q">{last?.draw ? 'Unentschieden – nochmal!' : 'Wähl dein Zeichen'}</h3>
+            <div className="r-rps-btns">
+              {RPS.map((r, i) => (
+                <motion.button
+                  key={r.v}
+                  className="r-rps-btn"
+                  data-rrps={r.v}
+                  initial={{ y: 24, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 20 }}
+                  whileTap={{ scale: 0.88, rotate: -6 }}
+                  onClick={() => {
+                    vib([20, 40, 20])
+                    setMine({ n: R.n, v: r.v })
+                    ask({ t: 'rps', v: r.v, n: R.n })
+                  }}
+                >
+                  <RpsIcon v={r.v} size={44} />
+                  <span>{r.label}</span>
+                </motion.button>
+              ))}
+            </div>
+            <p className="r-hint">Geheim – erst wenn alle gewählt haben, wird aufgedeckt.</p>
+          </>
+        )
+      ) : (
+        <div className="r-rps-wait">
+          <b>{wasOut ? 'Du bist raus' : vsNames}</b>
+          <small>
+            {R.alive.map((q) => (
+              <span key={q} className={'r-rps-chip' + (R.picked.includes(q) ? ' on' : '')} style={{ ['--pc' as string]: V.colors[q] }}>
+                {V.names[q - 1]} {R.picked.includes(q) ? '✓' : '…'}
+              </span>
+            ))}
+          </small>
+        </div>
+      )}
     </section>
   )
 }
@@ -617,7 +693,7 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
         <Hero
           color={nowP ? V.colors[nowP] : 'var(--primary)'}
           kicker={(V.phoneMode ? 'Versus · ' : '') + (V.sd ? 'Sudden Death' : 'Platz #' + (V.duel + 1) + ' · ' + V.slotPts[V.duel] + ' PTS')}
-          title={nowP ? <>♫ {V.names[nowP - 1]}s Song läuft</> : V.votePhase === 'result' ? 'Abstimmung beendet' : V.audience && V.phoneMode ? 'Jetzt abstimmen!' : 'Wer hat den besseren Song?'}
+          title={nowP ? <>♫ {V.names[nowP - 1]}s Song läuft</> : V.rps && !V.rps.winner ? 'Stimmengleichheit!' : V.votePhase === 'result' ? 'Abstimmung beendet' : V.audience && V.phoneMode ? 'Jetzt abstimmen!' : 'Wer hat den besseren Song?'}
           sub={nowP ? (V.songs[nowP] || [])[V.sd ? 0 : V.duel]?.title : undefined}
         >
           {nowP ? (
@@ -626,6 +702,7 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
             </div>
           ) : null}
         </Hero>
+        {V.rps ? <RpsPhone V={V} me={me} avatars={avatars} /> : null}
         <Vote V={V} me={me} mineVote={mineVote} avatars={avatars} />
       </>
     )

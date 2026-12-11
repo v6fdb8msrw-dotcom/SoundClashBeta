@@ -2,7 +2,7 @@ import { produce } from 'immer'
 import { AVATARS } from '../data/avatars'
 import { resetColorCache, setBodyTheme, themeColors } from './colors'
 import { AV, BGS, DIFF_CFG, ERAS, GUESS_STEPS, THEME_DEFAULT_BG, THEMES, decadeOf, eraOk, MAX_PLAYERS } from './constants'
-import type { PoolSong, SavedSettings, Song, State, Track, WinnerRecord } from './types'
+import type { PoolSong, RpsSign, SavedSettings, Song, State, Track, WinnerRecord } from './types'
 
 /**
  * Spiellogik von Sound Clash – 1:1 aus dem Original übernommen.
@@ -95,6 +95,7 @@ export type Action =
   | { type: 'voteReset' }
   | { type: 'voteAgain' }
   | { type: 'vwin'; p: number }
+  | { type: 'rpsPick'; p: number; v: RpsSign }
   | { type: 'nextRound' }
   | { type: 'toFinal' }
   | { type: 'tNext' }
@@ -484,6 +485,7 @@ function pickNext(S: State, c: Ctx) {
 
 function vote(S: State, c: Ctx, p: number) {
   stopAudio(c)
+  S.rps = null
   S.votePhase = null
   S.tally = {}
   S.voteWinner = null
@@ -532,27 +534,21 @@ function finishRound(S: State, c: Ctx) {
       (S.lineup[p] || []).forEach((a) => {
         if (a) used.add(ak(a))
       })
-    let cand = gl.filter((a) => !used.has(ak(a)))
+    // Tims Wunsch (MECHANIK §13): zuerst ein übrig gebliebener Künstler aus dem Lostopf
+    let cand = S.pool.filter((a) => !used.has(ak(a)))
+    if (!cand.length) cand = gl.filter((a) => !used.has(ak(a)))
     if (!cand.length) cand = S.pool.length ? S.pool.slice() : gl
     // Reguläre Sieger-Songs sichern, SOLANGE S.sd noch null ist
     S.regularWinners = winnerRecords(S)
     const regScores: Record<number, number> = {}
     for (let p = 1; p <= S.players; p++) regScores[p] = score(S, p)
     S.regular = { winners: S.winners.slice(), songs: JSON.parse(JSON.stringify(S.songs)), scores: regScores }
+    // Alle im Gleichstand bekommen denselben Künstler (Tims Wunsch, MECHANIK §13)
     S.sdArt = {}
-    if (sameArt(S)) {
-      const one = cand[Math.floor(c.env.rng() * cand.length)]
-      top.forEach((p) => {
-        S.sdArt![p] = one
-      })
-    } else {
-      const bag = cand.slice()
-      top.forEach((p) => {
-        if (!bag.length) bag.push(...cand)
-        const idx = Math.floor(c.env.rng() * bag.length)
-        S.sdArt![p] = bag.splice(idx, 1)[0]
-      })
-    }
+    const one = cand[Math.floor(c.env.rng() * cand.length)]
+    top.forEach((p) => {
+      S.sdArt![p] = one
+    })
     S.sd = true
     S.winners = [null]
     S.duel = 0
@@ -560,11 +556,9 @@ function finishRound(S: State, c: Ctx) {
     S.pickIdx = 0
     S.ready = {}
     S.screen = perDuel(S) ? 'pick' : 'songs'
-    const _sdn: string[] = []
-    for (let p = 1; p <= S.players; p++) if (S.sdArt[p] && !_sdn.includes(S.sdArt[p])) _sdn.push(S.sdArt[p])
-    toast(c, sameArt(S) ? 'Gleichstand! Sudden Death: alle bekommen ' + S.sdArt[1] : 'Gleichstand! Sudden Death: jeder kriegt einen Zufalls-Künstler')
+    toast(c, 'Gleichstand! Sudden Death: alle bekommen ' + one)
     sound(c, 'ding')
-    c.fx.push({ t: 'loadTopsFor', names: _sdn })
+    c.fx.push({ t: 'loadTopsFor', names: [one] })
     return
   }
   const w = top[0]
@@ -582,8 +576,43 @@ function closeVote(S: State, c: Ctx) {
     .map(Number)
   S.voteWinner = top.length === 1 ? top[0] : null
   S.votePhase = 'result'
+  S.rps = null
   if (S.voteWinner) sound(c, 'voteSound')
-  else toast(c, 'Stimmengleichheit — entscheidet gemeinsam.')
+  else if (S.phoneMode) {
+    // Tims Wunsch (MECHANIK §13): Gleichstand entscheidet Schere-Stein-Papier am Handy
+    S.rps = { key: S.round + '-' + (S.sd ? 'sd' : S.duel), alive: top.slice().sort((a, b) => a - b), picks: {}, n: 1, last: null, winner: null }
+    toast(c, 'Stimmengleichheit — Schere, Stein, Papier am Handy!')
+    sound(c, 'ding')
+  } else toast(c, 'Stimmengleichheit — entscheidet gemeinsam.')
+}
+
+const BEATS: Record<RpsSign, RpsSign> = { rock: 'scissors', scissors: 'paper', paper: 'rock' }
+
+/** Ein Zeichen bei Schere-Stein-Papier. Sind alle drin, wird aufgelöst: Verlierer fliegen raus, sonst nochmal. */
+function rpsPick(S: State, c: Ctx, p: number, v: RpsSign) {
+  const R = S.rps
+  if (!R || R.winner || !R.alive.includes(p) || R.picks[p] || !BEATS[v]) return
+  R.picks[p] = v
+  tone(c, 660, 0, 0.06, 0.08)
+  if (R.alive.some((q) => !R.picks[q])) return
+  const signs = [...new Set(R.alive.map((q) => R.picks[q]))]
+  const picks = { ...R.picks }
+  if (signs.length !== 2) {
+    // Alle gleich oder alle drei Zeichen: Unentschieden, nochmal
+    R.last = { n: R.n, picks, out: [], draw: true }
+  } else {
+    const win = BEATS[signs[0]] === signs[1] ? signs[0] : signs[1]
+    const out = R.alive.filter((q) => picks[q] !== win)
+    R.alive = R.alive.filter((q) => picks[q] === win)
+    R.last = { n: R.n, picks, out, draw: false }
+    if (R.alive.length === 1) {
+      R.winner = R.alive[0]
+      S.voteWinner = R.winner
+      sound(c, 'voteSound')
+    }
+  }
+  R.n++
+  R.picks = {}
 }
 
 function goTo(S: State, c: Ctx, g: string) {
@@ -1024,6 +1053,7 @@ function apply(S: State, a: Action, c: Ctx) {
       for (let q = 1; q <= S.players; q++) S.tally[q] = 0
       return
     case 'voteAgain':
+      S.rps = null
       S.tally = {}
       for (let q = 1; q <= S.players; q++) S.tally[q] = 0
       S.votePhase = 'tally'
@@ -1032,6 +1062,8 @@ function apply(S: State, a: Action, c: Ctx) {
     case 'vwin':
       S.votePhase = null
       return vote(S, c, a.p)
+    case 'rpsPick':
+      return rpsPick(S, c, a.p, a.v)
 
     /* ---- Runde / Endstand ---- */
     case 'nextRound': {
