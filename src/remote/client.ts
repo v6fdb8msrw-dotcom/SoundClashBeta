@@ -1,5 +1,5 @@
 import { joinRoom, type Room } from 'trystero'
-import { APP_ID, type HostView, type PhoneMsg, type PhoneState, type Role } from './protocol'
+import { roomConfig, type HostView, type PhoneMsg, type PhoneState, type Role } from './protocol'
 
 /** Handy-Seite: mit Spielcode beitreten, Ansicht empfangen, Wünsche senden. */
 
@@ -39,7 +39,7 @@ export function connect(code: string) {
     // ignorieren
   }
   set({ role: saved, since: Date.now() })
-  room = joinRoom({ appId: APP_ID, password: 'sc-' + code }, 'room-' + code)
+  room = joinRoom(roomConfig(code), 'room-' + code)
   const view = room.makeAction('view')
   const avatars = room.makeAction('avatars')
   const mine = room.makeAction('mine')

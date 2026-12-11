@@ -4,7 +4,7 @@ import { play, playing, stopAudio, subscribeAudio } from '../services/audio'
 import { allFull, drawer, parts, pickOrder, voteTotal } from '../core/game'
 import type { State } from '../core/types'
 import { MAX_PLAYERS } from '../core/constants'
-import { APP_ID, buildView, ctlButtons, duelKey, newCode, slimTrack, type PhoneMsg, type PhoneState, type Role } from './protocol'
+import { buildView, roomConfig, ctlButtons, duelKey, newCode, slimTrack, type PhoneMsg, type PhoneState, type Role } from './protocol'
 
 /**
  * Hauptgerät: öffnet einen Raum mit Spielcode, schickt den Spielstand an gekoppelte Handys
@@ -226,7 +226,7 @@ export function startHost(): string {
   } catch {
     code = code || newCode()
   }
-  room = joinRoom({ appId: APP_ID, password: 'sc-' + code }, 'room-' + code)
+  room = joinRoom(roomConfig(code), 'room-' + code)
   const view = room.makeAction('view')
   const avatars = room.makeAction('avatars')
   const mine = room.makeAction('mine')

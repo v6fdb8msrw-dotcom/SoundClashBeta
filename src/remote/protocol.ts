@@ -9,6 +9,29 @@ import { picOf } from '../services/catalog'
  */
 
 export const APP_ID = 'sound-clash-begleiter-v1'
+
+/**
+ * Nostr-Relays für die Kopplung (kostenlos, öffentlich). Früher nahm Trystero immer dieselben 5 kleinen
+ * Hobby-Relays – fiel eins aus, hakte das Koppeln. Jetzt zusätzlich die großen, stabilen Relays.
+ * Die alten 5 bleiben drin, damit Handys mit einer zwischengespeicherten alten Version weiter verbinden.
+ */
+const RELAYS = [
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://nostr.mom',
+  'wss://relay.nostr.band',
+  'wss://offchain.pub',
+  // bisherige Auswahl (aus der App-ID abgeleitet)
+  'wss://relay.nostr.blockhenge.com',
+  'wss://relay.bullishbounty.com',
+  'wss://relay.degmods.com',
+  'wss://relay.nostrmap.net',
+  'wss://nostr.chaima.info',
+]
+
+/** Gemeinsame Raum-Einstellungen für Hauptgerät und Handy. */
+export const roomConfig = (code: string) => ({ appId: APP_ID, password: 'sc-' + code, relayConfig: { urls: RELAYS } })
 /** Spielcode: 5 Zeichen ohne Verwechsler (0/O, 1/I/L). */
 export function newCode(): string {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
