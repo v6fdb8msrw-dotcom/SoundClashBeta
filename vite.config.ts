@@ -39,6 +39,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
+        // Neue Version übernimmt sofort (auch Handys mit altem Stand bekommen beim nächsten Öffnen den neuen Code).
+        // Ein laufendes Spiel am Hauptgerät lädt nicht von selbst neu, siehe UpdatePrompt.
+        skipWaiting: true,
+        clientsClaim: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Künstlerbilder und Cover von Deezer für unterwegs zwischenspeichern (nur Bilder, keine API)
         runtimeCaching: [

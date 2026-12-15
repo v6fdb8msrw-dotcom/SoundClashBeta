@@ -799,11 +799,38 @@ function CtlBar({ V }: { V: HostView }) {
   )
 }
 
+/**
+ * Handy: immer die neueste Version. Die Handy-Seite teilt sich den Zwischenspeicher (Service Worker) mit der App.
+ * Ohne diesen Schritt liefen Handys tagelang mit altem Stand (z. B. alten Koppel-Servern). Gibt es eine neue
+ * Version, lädt das Handy sofort neu – Rolle und Spielcode bleiben erhalten (sessionStorage und Link).
+ */
+function usePhoneUpdate() {
+  useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+    let reg: ServiceWorkerRegistration | undefined
+    const check = () => void reg?.update().catch(() => undefined)
+    void import('virtual:pwa-register').then(({ registerSW }) => {
+      const update = registerSW({
+        immediate: true,
+        onNeedRefresh: () => void update(true),
+        onRegisteredSW: (_url, r) => {
+          reg = r
+          check()
+        },
+      })
+    })
+    const t = window.setInterval(check, 60 * 1000)
+    document.addEventListener('visibilitychange', check)
+    return () => (window.clearInterval(t), document.removeEventListener('visibilitychange', check))
+  }, [])
+}
+
 export function RemoteApp({ code }: { code: string }) {
   const st = useSyncExternalStore(subscribeClient, getClient, getClient)
   const [pickRole, setPickRole] = useState(false)
   const lastHot = useRef('')
   useEffect(() => connect(code), [code])
+  usePhoneUpdate()
   useLayoutEffect(() => {
     if (st.view) document.body.setAttribute('data-theme', st.view.theme)
   }, [st.view?.theme, st.view])
