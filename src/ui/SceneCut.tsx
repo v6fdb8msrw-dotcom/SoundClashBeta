@@ -4,6 +4,7 @@ import { env } from '../app/store'
 import { N, pname, pts } from '../core/game'
 import { Vinyl } from './Vinyl'
 import { Crown } from './icons'
+import { pop, swoosh, thump } from '../services/sfx'
 import type { State } from '../core/types'
 
 /**
@@ -104,6 +105,12 @@ export function SceneCut({ S }: { S: State }) {
     last.current = key
     if (!cut || env.reduce) return
     setShown(cut)
+    // Ton zum Übergang: großer Moment = Wusch + Schlag, sonst leiser Wusch
+    if (cut.show) {
+      swoosh(0.55, 0.16)
+      thump(SHOW * 0.19 + 0.12, 95, 0.3)
+      pop(SHOW * 0.32, 880)
+    } else swoosh(0.5, 0.07)
     const t = setTimeout(() => setShown(null), (cut.show ? SHOW : WIPE) * 1000 + 50)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps

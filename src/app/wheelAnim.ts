@@ -1,4 +1,4 @@
-import { chime, stopWhoosh, tick, vib, whoosh } from '../services/sfx'
+import { landSound, pegTick, swoosh, vib } from '../services/sfx'
 
 /**
  * Raddrehung wie im Original: Zielsegment kommt aus der Spiellogik, hier läuft nur die Bewegung.
@@ -26,7 +26,8 @@ export function spinAnim(tg: number, n: number, reduce: boolean, land: () => voi
     start = wheel.rot,
     dur = reduce ? 500 : 4200,
     t0 = performance.now()
-  whoosh(dur)
+  // kurzer Schwung beim Anstoßen statt Dauerrauschen
+  swoosh(0.45, 0.08)
   const PEGS = 30,
     ps = (Math.PI * 2) / PEGS
   let lp = Math.floor(wheel.rot / ps)
@@ -56,7 +57,7 @@ export function spinAnim(tg: number, n: number, reduce: boolean, land: () => voi
     last = t
     const peg = Math.floor(wheel.rot / ps)
     if (peg !== lp) {
-      tick()
+      pegTick(Math.min(1, wheel.speed * 25))
       wheel.pegFlick = 1
       lp = peg
     }
@@ -67,8 +68,7 @@ export function spinAnim(tg: number, n: number, reduce: boolean, land: () => voi
       wheel.speed = 0
       wheel.hi = tg
       draw()
-      stopWhoosh()
-      chime()
+      landSound()
       vib(45)
       setTimeout(
         () => {

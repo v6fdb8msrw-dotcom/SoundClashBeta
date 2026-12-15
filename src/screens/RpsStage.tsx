@@ -4,6 +4,7 @@ import { env } from '../app/store'
 import { pcol, pname } from '../core/game'
 import type { RpsSign, RpsState, State } from '../core/types'
 import { burstAt } from '../ui/Fx'
+import { pop, tada, thump } from '../services/sfx'
 import { AvImg } from '../ui/primitives'
 import { RpsIcon, rpsLabel } from '../ui/Rps'
 
@@ -57,9 +58,12 @@ function Reveal({ S, last, winner, order }: { S: State; last: NonNullable<RpsSta
   const winRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (env.reduce) return
-    const a = setTimeout(() => setPhase('show'), BEAT * 3 * 1000 + 250)
-    const b = setTimeout(() => setPhase('verdict'), BEAT * 3 * 1000 + 1100)
+    // drei Schläge zu „Schere – Stein – Papier“, Plopp beim Aufdecken, Tusch für den Sieger
+    ;[0, 1, 2].forEach((i) => thump(i * BEAT + BEAT / 2, i === 2 ? 95 : 130, i === 2 ? 0.34 : 0.26))
+    const a = setTimeout(() => (setPhase('show'), pop(0, 740)), BEAT * 3 * 1000 + 250)
+    const b = setTimeout(() => (setPhase('verdict'), winner ? tada() : pop(0, 520)), BEAT * 3 * 1000 + 1100)
     return () => (clearTimeout(a), clearTimeout(b))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     if (phase === 'verdict' && winner && winRef.current) burstAt(winRef.current, pcol(S, winner), 60, 1.5)

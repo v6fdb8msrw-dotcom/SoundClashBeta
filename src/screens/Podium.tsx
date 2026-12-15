@@ -4,6 +4,7 @@ import { env } from '../app/store'
 import { pcol, pname } from '../core/game'
 import type { State } from '../core/types'
 import { burstAt } from '../ui/Fx'
+import { drumroll, tada, thump } from '../services/sfx'
 import { Crown } from '../ui/icons'
 import { AvImg } from '../ui/primitives'
 
@@ -31,8 +32,13 @@ export function Podium({ S, entries, delay = 0 }: { S: State; entries: PodiumEnt
   const winRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (env.reduce) return
-    const t = setTimeout(() => burstAt(winRef.current, pcol(S, top[0].p), 70, 1.6), (at(0) + 0.55) * 1000)
-    return () => clearTimeout(t)
+    const ts: ReturnType<typeof setTimeout>[] = []
+    // Plätze 3, 2 mit Schlag, dann Trommelwirbel und Tusch für Platz 1
+    for (let i = top.length - 1; i >= 1; i--) ts.push(setTimeout(() => thump(0, 110 + i * 15, 0.28), at(i) * 1000))
+    ts.push(setTimeout(() => drumroll(Math.max(0.6, at(0) - at(1) - 0.1)), (at(1) + 0.1) * 1000))
+    ts.push(setTimeout(() => tada(), (at(0) + 0.3) * 1000))
+    ts.push(setTimeout(() => burstAt(winRef.current, pcol(S, top[0].p), 70, 1.6), (at(0) + 0.55) * 1000))
+    return () => ts.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (

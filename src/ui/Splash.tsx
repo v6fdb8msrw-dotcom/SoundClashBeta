@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { env } from '../app/store'
+import { introSting, swoosh } from '../services/sfx'
 
 const DUR = 2.9
 
@@ -17,7 +18,8 @@ export function Splash() {
       const t = setTimeout(() => setOn(false), 300)
       return () => clearTimeout(t)
     }
-    const a = setTimeout(() => setOut(true), (DUR - 0.75) * 1000)
+    introSting()
+    const a = setTimeout(() => (setOut(true), swoosh(0.6, 0.1)), (DUR - 0.75) * 1000)
     const b = setTimeout(() => setOn(false), DUR * 1000)
     return () => (clearTimeout(a), clearTimeout(b))
   }, [])
