@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '../data/catalog.json'
-import { drawer, initialState, pickOrder, pts, reduce, score, totalPts, type Action, type Env, type Genres } from './game'
+import { drawer, initialState, pickOrder, pts, reduce, savedSettings, score, totalPts, type Action, type Env, type Genres } from './game'
 import type { State } from './types'
 
 /** Schnelle Prüfungen der reinen Spiellogik (die vollständigen Vergleiche mit dem Original laufen in tests/). */
@@ -26,6 +26,27 @@ describe('Punkte pro Platz', () => {
     expect(totalPts(S)).toBe(12)
     const same = { ...initialState(), size: 7, sameArtist: true }
     expect([5, 6, 7].map((p) => pts(same, p))).toEqual([1, 2, 2])
+  })
+})
+
+describe('Zählweisen (Tims Wunsch, MECHANIK §14)', () => {
+  it('steigend: Platz n bringt n Punkte; Stufen: 1, 1, 2, 2, 3', () => {
+    const rising = { ...initialState(), size: 5, scoring: 'rising' as const }
+    expect([1, 2, 3, 4, 5].map((p) => pts(rising, p))).toEqual([1, 2, 3, 4, 5])
+    expect(totalPts(rising)).toBe(15)
+    const steps = { ...initialState(), size: 5, scoring: 'steps' as const }
+    expect([1, 2, 3, 4, 5].map((p) => pts(steps, p))).toEqual([1, 1, 2, 2, 3])
+    expect(totalPts(steps)).toBe(9)
+    // klassisch bleibt wie im Original
+    expect([1, 2, 3, 4, 5].map((p) => pts({ ...initialState(), size: 5 }, p))).toEqual([1, 1, 1, 1, 2])
+  })
+  it('wird gespeichert und wieder geladen, klassisch ohne neuen Schlüssel', () => {
+    let S = run(initialState(), { type: 'load', saved: null }, { type: 'go', to: 'setup' }, { type: 'pick', id: 'scoring', v: 'steps' })
+    expect(S.scoring).toBe('steps')
+    const saved = savedSettings(S)
+    expect(saved.scoring).toBe('steps')
+    expect(run(initialState(), { type: 'load', saved }).scoring).toBe('steps')
+    expect('scoring' in savedSettings(run(S, { type: 'pick', id: 'scoring', v: 'classic' }))).toBe(false)
   })
 })
 

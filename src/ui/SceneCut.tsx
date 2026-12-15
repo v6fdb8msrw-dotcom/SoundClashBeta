@@ -41,7 +41,8 @@ function wipeOf(S: State, prevKey: string | null): Cut | null {
   const p = pts(S, n)
   const last = !S.sd && n === N(S)
   const battle = S.sd ? 'Sudden Death' : 'Song Battle ' + n
-  const slot = S.sd ? 'Ein Song. Eine Entscheidung.' : last ? 'Das letzte Battle · ×' + p : p === 2 ? 'Platz #' + n + ' · doppelte Punkte' : 'Platz #' + n
+  const classic = !S.scoring || S.scoring === 'classic'
+  const slot = S.sd ? 'Ein Song. Eine Entscheidung.' : last ? 'Das letzte Battle · ×' + p : classic && p === 2 ? 'Platz #' + n + ' · doppelte Punkte' : 'Platz #' + n + (classic ? '' : ' · ' + p + (p === 1 ? ' Punkt' : ' Punkte'))
   switch (S.screen) {
     case 'draft': {
       const DRAW = ['Das Rad entscheidet', 'Wer zieht wen?', 'Neue Runde, neues Glück']

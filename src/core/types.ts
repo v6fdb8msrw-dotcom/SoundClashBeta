@@ -130,6 +130,7 @@ export interface DecadeState {
   stealPick?: number | null
 }
 
+export type Scoring = 'classic' | 'rising' | 'steps'
 export type RpsSign = 'rock' | 'paper' | 'scissors'
 export interface RpsState {
   key: string
@@ -189,6 +190,8 @@ export interface State {
   colors: Record<number, string> | null
   /** Handy-Modus: Spieler wählen am Handy (gleichzeitig), das Hauptgerät zeigt und spielt ab. */
   phoneMode: boolean
+  /** Zählweise (Tims Wunsch, MECHANIK §14): klassisch wie im Original, steigend 1-2-3-4-5, Stufen 1-1-2-2-3. */
+  scoring?: Scoring
   /** Favoriten-Modus: jeder legt eigene Lieblingskünstler in den Topf, gezogen werden bevorzugt die der anderen */
   favMode: boolean
   /** Songs vor dem Duell einzeln aufdecken (wie im Handy-Modus), auch am Hauptgerät */
@@ -241,6 +244,7 @@ export interface SavedSettings {
   autoScroll?: boolean
   pickSec?: number
   phoneMode?: boolean
+  scoring?: Scoring
   favMode?: boolean
   reveal?: boolean
   favOwner?: Record<string, number>

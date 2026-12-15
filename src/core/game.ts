@@ -55,7 +55,7 @@ export type Fx =
 
 export type PickId =
   | 'theme' | 'players' | 'size' | 'series' | 'genre' | 'songMode' | 'sameArtist' | 'mode' | 'favMode' | 'reveal' | '_x'
-  | 'audience' | 'autoScroll' | 'pickSec' | 'ambience' | 'bg' | 'phoneMode'
+  | 'audience' | 'autoScroll' | 'pickSec' | 'ambience' | 'bg' | 'phoneMode' | 'scoring'
 
 export type Action =
   | { type: 'load'; saved: Partial<SavedSettings> | null }
@@ -162,8 +162,12 @@ export const ak = (s: unknown) => String(s).toLowerCase().trim()
 export const N = (S: State) => S.size
 export const sameArt = (S: State) => !!S.sameArtist
 export const twoC = (S: State, n: number) => (sameArt(S) ? 2 : Math.max(1, Math.round(n / 5)))
-export const pts = (S: State, p: number) => (p > N(S) - twoC(S, N(S)) ? 2 : 1)
-export const totalPts = (S: State) => N(S) + twoC(S, N(S))
+/**
+ * Punkte für Platz p. Klassisch (Original): 1 Punkt, die letzten Plätze 2.
+ * Neu (MECHANIK §14): „steigend“ = Platz p bringt p Punkte, „Stufen“ = 1, 1, 2, 2, 3, 3 …
+ */
+export const pts = (S: State, p: number) => (S.scoring === 'rising' ? p : S.scoring === 'steps' ? Math.ceil(p / 2) : p > N(S) - twoC(S, N(S)) ? 2 : 1)
+export const totalPts = (S: State) => (S.scoring === 'rising' || S.scoring === 'steps' ? Array.from({ length: N(S) }, (_, i) => pts(S, i + 1)).reduce((a, b) => a + b, 0) : N(S) + twoC(S, N(S)))
 export const picks = (S: State) => S.players * N(S)
 export const pname = (S: State, p: number) => S.names[p - 1] || 'P' + p
 export const perDuel = (S: State) => S.songMode === 'perduel'
@@ -245,7 +249,7 @@ export function roundScore(S: State, p: number) {
   return S.sd && S.regular ? (S.regular.scores[p] || 0) + score(S, p) : score(S, p)
 }
 /** Erreichbare Punkte der Runde (mit Sudden Death +1). */
-export const roundMax = (S: State) => N(S) + twoC(S, N(S)) + (S.sd ? 1 : 0)
+export const roundMax = (S: State) => totalPts(S) + (S.sd ? 1 : 0)
 export const voteTotal = (S: State) => Object.values(S.tally || {}).reduce((a, b) => a + b, 0)
 export function ready(S: State) {
   const n = S.sd ? 1 : N(S)
@@ -751,6 +755,10 @@ function pick(S: State, c: Ctx, id: PickId, v: string) {
       S.audience = v === '1'
       save(c)
       return
+    case 'scoring':
+      S.scoring = v === 'rising' || v === 'steps' ? v : 'classic'
+      save(c)
+      return
     case 'autoScroll':
       S.autoScroll = v === '1'
       save(c)
@@ -809,6 +817,7 @@ function load(S: State, c: Ctx, d: Partial<SavedSettings> | null) {
       if (Array.isArray(d.pool)) S.pool = d.pool
       if ([0, 30, 45, 60].includes(d.pickSec as number)) S.pickSec = d.pickSec as number
       if (typeof d.phoneMode === 'boolean') S.phoneMode = d.phoneMode
+      if (d.scoring === 'rising' || d.scoring === 'steps') S.scoring = d.scoring
       if (isT(S)) {
         // Kaderfarben passend zum geladenen Theme berechnen
         setBodyTheme(S.theme)
@@ -839,6 +848,8 @@ export function savedSettings(S: State): SavedSettings {
     warnOff: S.warnOff, songMode: S.songMode, sameArtist: S.sameArtist, custom: S.custom, audience: S.audience,
     mode: S.mode, roster: S.T ? S.T.roster : null,
     autoScroll: S.autoScroll, pickSec: S.pickSec, phoneMode: S.phoneMode, favMode: S.favMode, favOwner: S.favOwner, reveal: S.reveal,
+    // nur gespeichert, wenn nicht klassisch (gespeichertes Format bleibt sonst wie bisher)
+    ...(S.scoring && S.scoring !== 'classic' ? { scoring: S.scoring } : {}),
   }
 }
 

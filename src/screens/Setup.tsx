@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getList, hasList, listVersion, loadGenre, onSearch, showMore, subscribeList } from '../app/artistList'
 import { bus } from '../app/bus'
 import { dispatch, env } from '../app/store'
-import { avatarPool, isT, pcol, picks, pname, tSize, type PickId } from '../core/game'
+import { avatarPool, isT, N, pcol, picks, pname, pts, tSize, type PickId } from '../core/game'
 import type { State } from '../core/types'
 import { GEN, ak, fansOf, realName } from '../services/catalog'
 import { ArtImg, AvImg, Btn, Presence, Seg, Sel, type Opt } from '../ui/primitives'
@@ -342,6 +342,17 @@ export function Setup({ S }: { S: State }) {
         <div className="g2" style={{ marginTop: 18 }}>
           <Seg id="size" label="Songs pro Spieler" value={S.size} onPick={pick('size')} opts={[5, 7, 10, 15].map((v) => ({ v, t: String(v) }))} />
           <Seg id="series" label="Länge" value={S.series} onPick={pick('series')} opts={[{ v: 'single', t: '1 Runde' }, { v: 'bo3', t: 'Best of 3' }, { v: 'bo5', t: 'Best of 5' }]} />
+          <Seg
+            id="scoring"
+            label={'Punkte pro Platz · ' + Array.from({ length: N(S) }, (_, i) => pts(S, i + 1)).join('·')}
+            value={S.scoring || 'classic'}
+            onPick={pick('scoring')}
+            opts={[
+              { v: 'classic', t: 'Klassisch' },
+              { v: 'steps', t: 'Stufen' },
+              { v: 'rising', t: 'Steigend' },
+            ]}
+          />
         </div>
         <button type="button" className={'advtoggle' + (adv ? ' on' : '')} id="advToggle" aria-expanded={adv} onClick={() => setAdv((a) => !a)}>
           Feinheiten{' '}

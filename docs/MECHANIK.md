@@ -440,3 +440,12 @@ Geprüft mit Unit-Tests in `src/core/game.test.ts`. Gestaltung (kein Regelteil):
 große Show-Übergänge bei Rundenstart, erster Battle und Abpfiff, Siegerehrung mit Podest nach jeder
 Runde und am Serienende (`src/ui/Splash.tsx`, `src/ui/SceneCut.tsx`, `src/screens/Podium.tsx`,
 `src/screens/RpsStage.tsx`, `src/styles/ui/show.css`).
+
+## 14. Zählweisen (Tims Wunsch, 15.12.2026)
+
+Einrichtung → „Punkte pro Platz“ (neben „Länge“). Gilt für Sound Clash und Turnier, Sudden Death bleibt +1.
+- **Klassisch** (Standard, wie im Original): je 1 Punkt, die letzten Plätze 2 (bei gleichem Künstler die letzten zwei).
+- **Stufen:** 1, 1, 2, 2, 3, 3 … (zwei Plätze je Stufe).
+- **Steigend:** Platz n bringt n Punkte (1, 2, 3, 4, 5 …).
+Die Überschrift zeigt die Punktfolge für die gewählte Song-Anzahl. Gespeichert als `scoring` (nur wenn nicht
+klassisch, sonst bleibt der gespeicherte Spielstand wie bisher). Geprüft mit Unit-Tests.
