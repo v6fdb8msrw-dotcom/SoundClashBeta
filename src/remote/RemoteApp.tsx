@@ -216,6 +216,34 @@ function MyLineup({ V, me }: { V: HostView; me: number }) {
 }
 
 /**
+ * Sudden Death im Handy-Modus (MECHANIK §13): erst Schere-Stein-Papier, wer zuerst wählt,
+ * dann wählt einer nach dem anderen einen Song des gemeinsamen Künstlers (jeder Song nur einmal).
+ */
+function sdGate(V: HostView, p: number, avatars: Record<number, string>) {
+  if (!V.sd) return null
+  const art = Object.values(V.sdArt || {})[0] || ''
+  if (V.rps?.purpose === 'order' && !V.rps.winner) {
+    return (
+      <>
+        <Hero color="var(--primary)" kicker="Sudden Death" title="Wer wählt zuerst?" sub={'Alle haben ' + art + ' – wer gewinnt, schnappt sich den besten Song.'} />
+        <RpsPhone V={V} me={p || 'audience'} avatars={avatars} />
+      </>
+    )
+  }
+  const turn = V.sdTurn
+  if (turn && turn !== p && !(p && V.ready[p])) {
+    return (
+      <Hero color={V.colors[turn]} kicker="Sudden Death · Songwahl" title={<>{V.names[turn - 1]} wählt zuerst</>} sub={p && V.parts.includes(p) ? 'Gleich bist du dran – denselben Song kannst du nicht nehmen.' : 'Danach die anderen.'}>
+        <div className="r-draw">
+          <Avatar src={avatars[turn]} color={V.colors[turn]} size={72} />
+        </div>
+      </Hero>
+    )
+  }
+  return null
+}
+
+/**
  * Schere-Stein-Papier am Handy (MECHANIK §13): Wer im Gleichstand ist, tippt geheim sein Zeichen.
  * Alle anderen sehen, wer schon gewählt hat. Die Auflösung läuft groß am Hauptgerät.
  */
@@ -234,7 +262,7 @@ function RpsPhone({ V, me, avatars }: { V: HostView; me: Role; avatars: Record<n
       {R.winner ? (
         <motion.div className="r-rps-win" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }} style={{ ['--pc' as string]: V.colors[R.winner] }}>
           <Avatar src={avatars[R.winner]} color={V.colors[R.winner]} size={56} />
-          <b>{R.winner === p ? 'Du gewinnst!' : V.names[R.winner - 1] + ' gewinnt'}</b>
+          <b>{R.purpose === 'order' ? (R.winner === p ? 'Du wählst zuerst!' : V.names[R.winner - 1] + ' wählt zuerst') : R.winner === p ? 'Du gewinnst!' : V.names[R.winner - 1] + ' gewinnt'}</b>
         </motion.div>
       ) : inGame ? (
         picked ? (
@@ -600,6 +628,8 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
     const slotLabel = V.sd ? 'Sudden Death' : 'Platz #' + (i + 1) + ' · ×' + V.slotPts[i]
     // Handy-Modus: alle wählen gleichzeitig
     if (V.phoneMode) {
+      const gate = sdGate(V, p, avatars)
+      if (gate) return gate
       if (p && V.parts.includes(p)) {
         const a = viewArtist(V, p, i) || ''
         const so = (V.songs[p] || [])[V.sd ? 0 : i]
@@ -683,6 +713,8 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
     return <Hero color={V.colors[picker]} kicker={'Songwahl · ' + slotLabel} title={<>{V.names[picker - 1]} wählt gerade</>} sub={<Dots />} />
   }
   if (V.screen === 'songs' && p && !(V.sd && !V.sdArt?.[p])) {
+    const gate = sdGate(V, p, avatars)
+    if (gate) return gate
     return <SongsAll V={V} me={p} />
   }
   if (V.screen === 'listen' && V.listen) return <RevealPhone V={V} me={p} avatars={avatars} />

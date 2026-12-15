@@ -28,7 +28,9 @@ export function RpsStage({ S }: { S: State }) {
   return (
     <>
       <motion.div className="rps-card" initial={env.reduce ? false : { opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 22 }}>
-        <p className="rps-kicker">{R.winner ? 'Entschieden' : 'Stimmengleichheit · Schere, Stein, Papier' + (R.n > 1 ? ' · Runde ' + R.n : '')}</p>
+        <p className="rps-kicker">
+          {R.winner ? 'Entschieden' : (R.purpose === 'order' ? 'Sudden Death · Wer wählt zuerst?' : 'Stimmengleichheit') + ' · Schere, Stein, Papier' + (R.n > 1 ? ' · Runde ' + R.n : '')}
+        </p>
         <div className="rps-players">
           {(R.winner ? [R.winner] : R.alive).map((p) => {
             const done = !R.winner && !!R.picks[p]
@@ -36,20 +38,20 @@ export function RpsStage({ S }: { S: State }) {
               <div key={p} className={'rps-pl' + (done ? ' on' : '') + (R.winner ? ' win' : '')} style={{ ['--pc' as string]: pcol(S, p) }}>
                 <AvImg S={S} p={p} />
                 <b>{pname(S, p)}</b>
-                <small>{R.winner ? 'gewinnt Schere-Stein-Papier' : done ? '✓ hat gewählt' : 'wählt am Handy …'}</small>
+                <small>{R.winner ? (R.purpose === 'order' ? 'wählt zuerst einen Song' : 'gewinnt Schere-Stein-Papier') : done ? '✓ hat gewählt' : 'wählt am Handy …'}</small>
               </div>
             )
           })}
         </div>
       </motion.div>
-      <AnimatePresence>{reveal ? <Reveal key={reveal.n} S={S} last={reveal} winner={R.winner} /> : null}</AnimatePresence>
+      <AnimatePresence>{reveal ? <Reveal key={reveal.n} S={S} last={reveal} winner={R.winner} order={R.purpose === 'order'} /> : null}</AnimatePresence>
     </>
   )
 }
 
 const BEAT = 0.5 // Sekunden pro Wippen
 
-function Reveal({ S, last, winner }: { S: State; last: NonNullable<RpsState['last']>; winner: number | null }) {
+function Reveal({ S, last, winner, order }: { S: State; last: NonNullable<RpsState['last']>; winner: number | null; order: boolean }) {
   const ps = Object.keys(last.picks).map(Number)
   const [phase, setPhase] = useState<'shake' | 'show' | 'verdict'>(env.reduce ? 'verdict' : 'shake')
   const winRef = useRef<HTMLDivElement>(null)
@@ -63,7 +65,7 @@ function Reveal({ S, last, winner }: { S: State; last: NonNullable<RpsState['las
     if (phase === 'verdict' && winner && winRef.current) burstAt(winRef.current, pcol(S, winner), 60, 1.5)
   }, [phase, winner, S])
   const words = ['Schere', 'Stein', 'Papier!']
-  const headline = last.draw ? 'Unentschieden – nochmal!' : winner ? pname(S, winner) + ' gewinnt!' : last.out.map((q) => pname(S, q)).join(', ') + (last.out.length === 1 ? ' ist raus' : ' sind raus')
+  const headline = last.draw ? 'Unentschieden – nochmal!' : winner ? pname(S, winner) + (order ? ' wählt zuerst!' : ' gewinnt!') : last.out.map((q) => pname(S, q)).join(', ') + (last.out.length === 1 ? ' ist raus' : ' sind raus')
   return (
     <motion.div className="rps-reveal" aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }}>
       <motion.div className="rps-rays" initial={{ scale: 0.6, rotate: 0 }} animate={{ scale: 1, rotate: 90 }} transition={{ duration: 6, ease: 'linear' }} />

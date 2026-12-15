@@ -229,7 +229,7 @@ export function Duel({ S }: { S: State }) {
           cards
         )}
       </div>
-      {S.audience && done && S.rps ? <RpsStage S={S} /> : null}
+      {S.audience && done && S.rps && S.rps.purpose !== 'order' ? <RpsStage S={S} /> : null}
       {S.audience ? (
         done ? (
           <div className="row" style={{ marginTop: 16 }}>

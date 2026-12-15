@@ -203,6 +203,17 @@ export function pickOrder(S: State, i: number) {
   return i % 2 === 0 ? o : o.slice().reverse()
 }
 export const sdArt = (S: State, p: number) => (S.sdArt && S.sdArt[p]) || null
+/**
+ * Sudden Death im Handy-Modus: wer gerade einen Song wählen darf. null = keine Einschränkung,
+ * 0 = noch niemand (Schere-Stein-Papier läuft), sonst die Spielernummer.
+ */
+export function sdTurn(S: State): number | null {
+  if (!S.sd || !S.phoneMode) return null
+  if (S.rps?.purpose === 'order' && !S.sdOrder) return 0
+  if (!S.sdOrder) return null
+  return S.sdOrder.find((q) => !S.ready[q]) ?? null
+}
+
 export function parts(S: State) {
   const o: number[] = []
   for (let p = 1; p <= S.players; p++) if (!S.sd || sdArt(S, p)) o.push(p)
@@ -408,6 +419,7 @@ function resetRound(S: State, c: Ctx) {
   S.duel = 0
   S.sd = null
   S.sdArt = null
+  S.sdOrder = null
   S.regularWinners = null
   S.regular = null
   S.ready = {}
@@ -516,6 +528,7 @@ function advance(S: State, c: Ctx) {
  */
 function startListen(S: State, c: Ctx) {
   stopAudio(c)
+  if (S.rps?.purpose === 'order') S.rps = null
   const ps = parts(S)
   const r = ps.length ? S.duel % ps.length : 0
   S.listen = { order: ps.slice(r).concat(ps.slice(0, r)), idx: 0, shown: false, paused: false }
@@ -556,6 +569,12 @@ function finishRound(S: State, c: Ctx) {
     S.pickIdx = 0
     S.ready = {}
     S.screen = perDuel(S) ? 'pick' : 'songs'
+    S.sdOrder = null
+    S.rps = null
+    if (S.phoneMode && top.length > 1) {
+      // Tims Wunsch (MECHANIK §13): Schere-Stein-Papier entscheidet, wer zuerst einen Song wählen darf
+      S.rps = { key: 'sd-' + S.round, alive: top.slice().sort((a, b) => a - b), picks: {}, n: 1, last: null, winner: null, purpose: 'order' }
+    }
     toast(c, 'Gleichstand! Sudden Death: alle bekommen ' + one)
     sound(c, 'ding')
     c.fx.push({ t: 'loadTopsFor', names: [one] })
@@ -580,7 +599,7 @@ function closeVote(S: State, c: Ctx) {
   if (S.voteWinner) sound(c, 'voteSound')
   else if (S.phoneMode) {
     // Tims Wunsch (MECHANIK §13): Gleichstand entscheidet Schere-Stein-Papier am Handy
-    S.rps = { key: S.round + '-' + (S.sd ? 'sd' : S.duel), alive: top.slice().sort((a, b) => a - b), picks: {}, n: 1, last: null, winner: null }
+    S.rps = { key: S.round + '-' + (S.sd ? 'sd' : S.duel), alive: top.slice().sort((a, b) => a - b), picks: {}, n: 1, last: null, winner: null, purpose: 'vote' }
     toast(c, 'Stimmengleichheit — Schere, Stein, Papier am Handy!')
     sound(c, 'ding')
   } else toast(c, 'Stimmengleichheit — entscheidet gemeinsam.')
@@ -607,7 +626,11 @@ function rpsPick(S: State, c: Ctx, p: number, v: RpsSign) {
     R.last = { n: R.n, picks, out, draw: false }
     if (R.alive.length === 1) {
       R.winner = R.alive[0]
-      S.voteWinner = R.winner
+      if (R.purpose === 'order') {
+        // Sieger wählt zuerst, danach die anderen aus dem Gleichstand
+        const tied = Object.keys(S.sdArt || {}).map(Number).sort((a, b) => a - b)
+        S.sdOrder = [R.winner, ...tied.filter((q) => q !== R.winner)]
+      } else S.voteWinner = R.winner
       sound(c, 'voteSound')
     }
   }
@@ -954,6 +977,16 @@ function apply(S: State, a: Action, c: Ctx) {
 
     /* ---- Songs ---- */
     case 'pickSong': {
+      const turn = sdTurn(S)
+      if (turn !== null && turn !== a.p) return
+      if (S.sd && S.phoneMode) {
+        // Sudden Death: jeder Song nur einmal – wer zuerst wählt, hat ihn
+        const taken = parts(S).find((q) => q !== a.p && String((S.songs[q] || [])[0]?.id) === String(a.track.id))
+        if (taken) {
+          toast(c, 'Den Song hat ' + pname(S, taken) + ' schon gewählt – nimm einen anderen.')
+          return
+        }
+      }
       stopAudio(c)
       S.songs[a.p][a.i] = songFromTrack(a.track)
       sound(c, 'ding')
@@ -986,6 +1019,8 @@ function apply(S: State, a: Action, c: Ctx) {
       // Handy-Modus: Spieler meldet „fertig gewählt“ (am Handy oder am Hauptgerät)
       if (!S.phoneMode || (S.screen !== 'pick' && S.screen !== 'songs')) return
       if (!parts(S).includes(a.p)) return
+      const turn = sdTurn(S)
+      if (turn !== null && turn !== a.p && a.on !== false) return
       S.ready[a.p] = a.on !== false
       if (a.on === false) return
       tone(c, 880, 0, 0.12, 0.1)

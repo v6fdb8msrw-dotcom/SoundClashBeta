@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { dispatch, env, getState } from '../app/store'
-import { N, parts, pcol, pname, pts, sdArt } from '../core/game'
+import { N, parts, pcol, pname, pts, sdArt, sdTurn } from '../core/game'
 import type { State } from '../core/types'
 import * as audioSvc from '../services/audio'
 import { pauseAudio, play, resumeAudio, stopAudio } from '../services/audio'
@@ -11,6 +11,7 @@ import { QrCorner } from '../ui/PairPanel'
 import { ArtImg, AvImg, Btn, useAudio } from '../ui/primitives'
 import { Vinyl } from '../ui/Vinyl'
 import { Tracks } from './Tracks'
+import { RpsStage } from './RpsStage'
 import { ArrowRight, Pause, Play, RefreshCw, SkipForward, Smartphone } from '../ui/icons'
 
 /**
@@ -41,9 +42,10 @@ export function PhonePick({ S }: { S: State }) {
         </p>
         <h2 className="cine-title">Songwahl</h2>
         <p className="cine-sub">
-          Alle wählen gleichzeitig am Handy · {readyN} von {ps.length} bereit
+          {sdTurn(S) ? pname(S, sdTurn(S)!) + ' wählt jetzt' : 'Alle wählen gleichzeitig am Handy'} · {readyN} von {ps.length} bereit
         </p>
       </div>
+      {S.rps?.purpose === 'order' ? <RpsStage S={S} /> : null}
       <div className="ptiles">
         {ps.map((p, k) => {
           const a = artistOf(S, p, i)
@@ -129,8 +131,9 @@ export function PhoneSongs({ S }: { S: State }) {
       <div className="cine-head">
         <p className="kicker">Runde {S.round} · {S.sd ? 'Sudden Death' : 'alle Songs vorab'}</p>
         <h2 className="cine-title">Songwahl</h2>
-        <p className="cine-sub">Jeder wählt am eigenen Handy · danach geht’s direkt ins Battle</p>
+        <p className="cine-sub">{sdTurn(S) ? pname(S, sdTurn(S)!) + ' wählt jetzt' : 'Jeder wählt am eigenen Handy · danach geht’s direkt ins Battle'}</p>
       </div>
+      {S.rps?.purpose === 'order' ? <RpsStage S={S} /> : null}
       <div className="ptiles">
         {ps.map((p) => {
           const done = Array.from({ length: n }, (_, i) => !!(S.songs[p] || [])[i]).filter(Boolean).length

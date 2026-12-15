@@ -122,7 +122,15 @@ function canAct(S: State, role: Role | null, m: PhoneMsg): boolean {
       return S.screen === 'duel' && S.audience && S.votePhase === 'tally' && m.key === duelKey(S) && (S.sd ? !!(S.sdArt && S.sdArt[m.p]) : m.p >= 1 && m.p <= S.players)
     case 'rps':
       // nur Spieler, die im Gleichstand noch drin sind, und nur für die laufende Runde
-      return typeof role === 'number' && S.screen === 'duel' && !!S.rps && !S.rps.winner && S.rps.alive.includes(role) && !S.rps.picks[role] && m.n === S.rps.n
+      return (
+        typeof role === 'number' &&
+        (S.screen === 'duel' || (!!S.sd && (S.screen === 'pick' || S.screen === 'songs'))) &&
+        !!S.rps &&
+        !S.rps.winner &&
+        S.rps.alive.includes(role) &&
+        !S.rps.picks[role] &&
+        m.n === S.rps.n
+      )
     case 'spin':
       return role !== 'audience' && S.screen === 'draft' && !S.pending && !S.spin && !allFull(S) && drawer(S) === role
     case 'place':

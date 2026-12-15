@@ -137,6 +137,8 @@ export interface RpsState {
   picks: Record<number, RpsSign>
   n: number
   last: { n: number; picks: Record<number, RpsSign>; out: number[]; draw: boolean } | null
+  /** vote = Stimmengleichheit im Duell, order = Sudden Death: wer wählt zuerst einen Song */
+  purpose?: 'vote' | 'order'
   winner: number | null
 }
 
@@ -206,6 +208,8 @@ export interface State {
    * last = Auflösung der letzten Runde (für die Animation), winner = Sieger.
    */
   rps?: RpsState | null
+  /** Sudden Death im Handy-Modus: Reihenfolge der Songwahl (Sieger von Schere-Stein-Papier zuerst). */
+  sdOrder?: number[] | null
   /** Laufende Raddrehung: Zielsegment (im Original die Variablen spinning/tg). */
   spin: { target: number; n: number } | null
   gs?: GuessState

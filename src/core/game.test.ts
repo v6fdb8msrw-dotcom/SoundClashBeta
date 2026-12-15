@@ -260,6 +260,38 @@ describe('Gleichstand und Schere-Stein-Papier (Tims Wunsch, MECHANIK §13)', () 
     expect(S.voteWinner).toBe(1)
   })
 
+  it('Sudden Death mit Handys: Schere-Stein-Papier entscheidet, wer zuerst wählt; jeder Song nur einmal', () => {
+    let S = toDuel(2, { phone: true, extra: 3 })
+    S = { ...S, audience: false }
+    // P1 gewinnt #1–#3, P2 #4–#5 → 3 : 3
+    for (const w of [1, 1, 1, 2, 2]) {
+      S = run(S, { type: 'phoneReady', p: 1 }, { type: 'phoneReady', p: 2 })
+      while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+      S = run(S, { type: 'win', p: w })
+    }
+    expect(S.sd).toBe(true)
+    expect(S.sdArt![1]).toBe(S.sdArt![2])
+    expect(S.rps).toMatchObject({ purpose: 'order', alive: [1, 2] })
+    const t = (id: number) => ({ id, title: 'Song ' + id, title_short: 'Song ' + id, duration: 30, preview: '', album: { cover_medium: '' } }) as never
+    // vor Schere-Stein-Papier darf niemand wählen
+    S = run(S, { type: 'pickSong', p: 1, i: 0, track: t(7) })
+    expect(S.songs[1][0]).toBe(null)
+    // P2 gewinnt (Schere schlägt Papier) und wählt zuerst
+    S = run(S, { type: 'rpsPick', p: 1, v: 'paper' }, { type: 'rpsPick', p: 2, v: 'scissors' })
+    expect(S.sdOrder).toEqual([2, 1])
+    expect(S.voteWinner).toBe(null)
+    S = run(S, { type: 'pickSong', p: 1, i: 0, track: t(7) })
+    expect(S.songs[1][0]).toBe(null)
+    S = run(S, { type: 'pickSong', p: 2, i: 0, track: t(7) }, { type: 'phoneReady', p: 2 })
+    // P1 darf denselben Song nicht nehmen
+    S = run(S, { type: 'pickSong', p: 1, i: 0, track: t(7) })
+    expect(S.songs[1][0]).toBe(null)
+    S = run(S, { type: 'pickSong', p: 1, i: 0, track: t(8) }, { type: 'phoneReady', p: 1 })
+    expect(S.songs[1][0]!.title).toBe('Song 8')
+    expect(S.screen).toBe('listen')
+    expect(S.rps ?? null).toBe(null)
+  })
+
   it('ohne Handys bleibt Stimmengleichheit wie bisher (gemeinsam entscheiden)', () => {
     let S = toDuel(2, { phone: false, extra: 0 })
     S = run(S, { type: 'pickNext' }, { type: 'pickNext' })

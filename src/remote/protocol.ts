@@ -1,4 +1,4 @@
-import { allFull, drawer, isT, leader, N, parts, pcol, pickOrder, picks, pname, pts, roundScore, target, voteTotal, wins } from '../core/game'
+import { allFull, drawer, sdTurn, isT, leader, N, parts, pcol, pickOrder, picks, pname, pts, roundScore, target, voteTotal, wins } from '../core/game'
 import type { RpsSign, State, Track } from '../core/types'
 import { picOf } from '../services/catalog'
 
@@ -106,6 +106,9 @@ export interface HostView {
   ctl: CtlButton[]
   /** Schere-Stein-Papier bei Stimmengleichheit (MECHANIK §13). Die Zeichen der laufenden Runde bleiben geheim. */
   rps: RpsView | null
+  /** Sudden Death im Handy-Modus: wer gerade einen Song wählen darf (null = alle, 0 = noch niemand). */
+  sdTurn: number | null
+  sdOrder: number[] | null
 }
 
 export interface RpsView {
@@ -113,6 +116,7 @@ export interface RpsView {
   alive: number[]
   /** wer in der laufenden Runde schon gewählt hat (nicht was) */
   picked: number[]
+  purpose: 'vote' | 'order'
   n: number
   last: NonNullable<State['rps']>['last']
   winner: number | null
@@ -167,7 +171,7 @@ export function ctlButtons(S: State, playingKey: string | null = null): CtlButto
       if (!S.audience) for (const p of ps) out.push({ a: 'win', p, label: pname(S, p) + ' gewinnt', kind: 'primary', color: pcol(S, p) })
       else if (S.votePhase === 'result') {
         if (S.voteWinner) out.push({ a: 'vwin', p: S.voteWinner, label: pname(S, S.voteWinner) + ' holt die Punkte', kind: 'primary', color: pcol(S, S.voteWinner) })
-        else for (const p of ps) out.push({ a: 'vwin', p, label: pname(S, p) + ' gewinnt', kind: 'primary', color: pcol(S, p) })
+        else if (!S.rps) for (const p of ps) out.push({ a: 'vwin', p, label: pname(S, p) + ' gewinnt', kind: 'primary', color: pcol(S, p) })
         out.push({ a: 'voteAgain', label: 'Nochmal abstimmen', kind: 'ghost' })
       } else {
         const t = voteTotal(S)
@@ -266,7 +270,9 @@ export function buildView(S: State, extra: ViewExtra = { nowPlaying: null, onlin
     online: extra.online,
     voters: extra.voters,
     ctl: ctlButtons(S, extra.playingKey ?? null),
-    rps: S.rps ? { key: S.rps.key, alive: S.rps.alive, picked: S.rps.alive.filter((p) => !!S.rps!.picks[p]), n: S.rps.n, last: S.rps.last, winner: S.rps.winner } : null,
+    rps: S.rps ? { key: S.rps.key, alive: S.rps.alive, picked: S.rps.alive.filter((p) => !!S.rps!.picks[p]), n: S.rps.n, last: S.rps.last, winner: S.rps.winner, purpose: S.rps.purpose || 'vote' } : null,
+    sdTurn: sdTurn(S),
+    sdOrder: S.sdOrder ?? null,
   }
 }
 

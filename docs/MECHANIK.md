@@ -430,6 +430,11 @@ Geprüft mit `tests/acht.spec.ts` (eine ganze Runde mit 8 Spielern, nur neue Fas
    Punkte wie bei einem normalen Abstimmungssieg („… holt die Punkte“). Gilt auch im Sudden Death.
    Falls ein Handy fehlt, können die Knöpfe am Hauptgerät weiter gemeinsam entscheiden.
 3. **Ohne Handys** bleibt Stimmengleichheit wie im Original („entscheidet gemeinsam“).
+4. **Sudden Death mit Handys (Tims Wunsch, 15.12.2026):** Vor der Songwahl spielen alle im Gleichstand
+   Schere-Stein-Papier. Der Sieger wählt zuerst einen Song des gemeinsamen Künstlers, danach die anderen
+   (in Spielerreihenfolge). Jeder Song nur einmal – wer zuerst wählt, hat ihn. Ohne Handys wie bisher.
+5. Während Schere-Stein-Papier läuft, hat der Spielleiter am Handy keine „… gewinnt“-Knöpfe, damit es
+   nicht übersprungen wird (am Hauptgerät bleibt „Handy fehlt? Dann entscheidet gemeinsam“).
 
 Geprüft mit Unit-Tests in `src/core/game.test.ts`. Gestaltung (kein Regelteil): Intro beim Öffnen,
 große Show-Übergänge bei Rundenstart, erster Battle und Abpfiff, Siegerehrung mit Podest nach jeder

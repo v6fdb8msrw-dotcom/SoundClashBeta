@@ -1010,7 +1010,7 @@
  {
   "label": "toasts-sd",
   "data": [
-   "Gleichstand! Sudden Death: jeder kriegt einen Zufalls-Künstler"
+   "Gleichstand! Sudden Death: alle bekommen Ali Bumaye"
   ]
  },
  {
@@ -1026,7 +1026,7 @@
     {
      "nm": "P2",
      "cards": [
-      "SD|Fler|"
+      "SD|Ali Bumaye|"
      ]
     }
    ],
@@ -1046,7 +1046,7 @@
      "P3: 0"
     ],
     "big": "Sudden Death",
-    "lede": "wer holt den besseren Song?",
+    "lede": "Alle haben Ali Bumaye — wer holt den besseren Song?",
     "cards": [
      {
       "artist": "Ali Bumaye",
@@ -1061,12 +1061,12 @@
       "win": "P1 gewinnt →"
      },
      {
-      "artist": "Fler",
-      "song": "Swagger",
-      "dur": "2:37",
+      "artist": "Ali Bumaye",
+      "song": "Sex ohne Grund (feat. Shindy)",
+      "dur": "3:07",
       "links": [
-       "https://open.spotify.com/search/Fler%20Swagger",
-       "https://www.youtube.com/results?search_query=Fler%20Swagger"
+       "https://open.spotify.com/search/Ali%20Bumaye%20Sex%20ohne%20Grund%20(feat.%20Shindy)",
+       "https://www.youtube.com/results?search_query=Ali%20Bumaye%20Sex%20ohne%20Grund%20(feat.%20Shindy)"
       ],
       "pct": "",
       "res": "",
@@ -1133,7 +1133,7 @@
       "#3|Loredana|BALLADE|+1|won",
       "#4|Farid Bang|Mein Lieblingssong|+1|won",
       "#5|Kollegah|Du bist Boss|—|lost",
-      "SD|Fler|Swagger|+1|won"
+      "SD|Ali Bumaye|Sex ohne Grund (feat. Shindy)|+1|won"
      ]
     },
     {
@@ -1156,7 +1156,7 @@
  {
   "label": "toasts-runde2",
   "data": [
-   "Gleichstand! Sudden Death: jeder kriegt einen Zufalls-Künstler",
+   "Gleichstand! Sudden Death: alle bekommen Ali Bumaye",
    "Neue Runde — Topf prüfen und starten."
   ]
  },
