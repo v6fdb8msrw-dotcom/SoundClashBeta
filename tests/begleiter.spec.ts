@@ -83,21 +83,23 @@ test('Begleiter · koppeln, vom Handy drehen, setzen, Song wählen und abstimmen
   // Für den eigenen Song kann P1 nicht stimmen
   await expect(phone.locator('[data-rvote="1"]')).toBeDisabled({ timeout: 30_000 })
   await expect(phone.locator('[data-rvote="1"]')).toHaveClass(/own/)
-  await phone.locator('[data-rvote="2"]').click({ timeout: 30_000 })
-  await expect(host.locator('#voteClose')).toContainText('1 Stimme', { timeout: 15_000 })
+  // Zuschauer stimmt zuerst und wechselt dann (geheim: keine Prozente, solange abgestimmt wird, MECHANIK §16)
   await fan.locator('[data-rvote="1"]').click({ timeout: 30_000 })
-  await expect(host.locator('#voteClose')).toContainText('2 Stimmen', { timeout: 15_000 })
-  // Stimme ändern: Zuschauer wechselt zu P2 → 0 : 2
+  await expect(host.locator('#voteClose')).toContainText('1 Stimme', { timeout: 15_000 })
+  await expect(host.locator('.vmeter.secret')).toHaveCount(2)
   await fan.locator('[data-rvote="2"]').click()
+  await expect(fan.locator('[data-rvote="2"]')).toHaveClass(/mine/, { timeout: 15_000 })
+  await expect(host.locator('#voteClose')).toContainText('1 Stimme')
+  // P1 stimmt als Letzter → alle Handys haben gestimmt → Abstimmung schließt von selbst, Ergebnis 0 : 2
+  await phone.locator('[data-rvote="2"]').click({ timeout: 30_000 })
+  await expect(host.locator('#voteAgain')).toBeVisible({ timeout: 15_000 })
   await expect(host.locator('.dcard').nth(1).locator('.vpct')).toHaveText('100%', { timeout: 15_000 })
-  await expect(host.locator('#voteClose')).toContainText('2 Stimmen')
-  await expect(fan.locator('[data-rvote="2"]')).toHaveClass(/mine/)
   await expect(phone.locator('[data-rvote="2"]')).toHaveClass(/mine/)
   await SHOT(phone, 'handy-5-abstimmen')
-  // Doppelt tippen zählt nicht doppelt
-  await fan.locator('[data-rvote="2"]').click()
+  // Nach dem Schließen zählt kein Tippen mehr
+  await fan.locator('[data-rvote="1"]').click({ force: true }).catch(() => undefined)
   await host.waitForTimeout(800)
-  await expect(host.locator('#voteClose')).toContainText('2 Stimmen')
+  await expect(host.locator('.dcard').nth(1).locator('.vpct')).toHaveText('100%')
 
   await hostCtx.close()
   await phoneCtx.close()

@@ -31,6 +31,15 @@ function VoteBlock({ S, p }: { S: State; p: number }) {
     pct = Math.round((v / total) * 100)
   const done = S.votePhase === 'result',
     win = done && S.voteWinner === p
+  // Mit Handys bleibt geheim, wer wie viele Stimmen hat, bis die Abstimmung zu ist (Tims Wunsch, MECHANIK §16)
+  if (secretVotes(S))
+    return (
+      <div className="vmeter secret" style={{ ['--bc' as string]: pcol(S, p) }}>
+        <div className="vm-track" />
+        <span className="vpct">?</span>
+        <span className="vm-n">geheim bis alle gestimmt haben</span>
+      </div>
+    )
   return (
     <>
       <div className="vmeter" style={{ ['--bc' as string]: pcol(S, p) }}>
@@ -62,9 +71,13 @@ function VoteBlock({ S, p }: { S: State; p: number }) {
   )
 }
 
+/** Mit Handys sind die Stimmen geheim, solange abgestimmt wird (MECHANIK §16). */
+export const secretVotes = (S: State) => S.phoneMode && S.audience && S.votePhase === 'tally'
+
 /** Handy-Modus: wer (per Handy) für diesen Song gestimmt hat; Stimmen vom Hauptgerät als „+n“. */
 function Voters({ S, p }: { S: State; p: number }) {
   useHost()
+  if (secretVotes(S)) return null
   const list = voterRoles()[p] || []
   const local = Math.max(0, ((S.tally || {})[p] || 0) - list.length)
   const aud = list.filter((r) => r === 'audience').length

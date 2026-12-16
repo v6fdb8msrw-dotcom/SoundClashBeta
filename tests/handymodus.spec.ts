@@ -171,15 +171,20 @@ test('Handy-Modus · alles am Handy, Songs nacheinander am Hauptgerät', async (
   await fan.locator('[data-rvote="1"]').click({ timeout: 30_000 })
   await p1.locator('[data-rvote="2"]').click({ timeout: 30_000 })
   await expect(host.locator('#voteClose')).toContainText('2 Stimmen', { timeout: 15_000 })
-  await expect(host.locator('[data-voters="1"]')).toContainText('1 Publikum', { timeout: 15_000 })
-  await expect(host.locator('[data-voters="2"]')).toContainText(/P1|Spieler 1/, { timeout: 15_000 })
-  await expect(fan.locator('[data-rvote="2"] .r-voter')).toContainText(/P1|Spieler 1/, { timeout: 15_000 })
+  // geheim, solange abgestimmt wird (MECHANIK §16): keine Prozente, keine Namen
+  await expect(host.locator('.vmeter.secret')).toHaveCount(2)
+  await expect(host.locator('[data-voters]')).toHaveCount(0)
+  await expect(fan.locator('.r-pct')).toHaveCount(0)
   await SHOT(host, 'mac-19-handymodus-versus')
   await SHOT(p1, 'handy-13-abstimmen')
 
   // Spielleiter: Abstimmung schließen und Punkte vergeben, alles vom Handy aus
   await p1.locator('[data-ctl="voteClose"]').click({ timeout: 15_000 })
   await expect(host.locator('#voteAgain')).toBeVisible({ timeout: 15_000 })
+  // jetzt aufgedeckt: wer hat wofür gestimmt
+  await expect(host.locator('[data-voters="1"]')).toContainText('1 Publikum', { timeout: 15_000 })
+  await expect(host.locator('[data-voters="2"]')).toContainText(/P1|Spieler 1/, { timeout: 15_000 })
+  await expect(fan.locator('[data-rvote="2"] .r-voter')).toContainText(/P1|Spieler 1/, { timeout: 15_000 })
   await SHOT(p1, 'handy-14-spielleiter')
   // 1 : 1 → Schere-Stein-Papier am Handy (MECHANIK §13); der Spielleiter kann es nicht überspringen
   await expect(p1.locator('[data-ctl="vwin"]')).toHaveCount(0)

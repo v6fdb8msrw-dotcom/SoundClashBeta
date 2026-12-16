@@ -743,3 +743,23 @@
 .sw-drawn {
   margin-top: 12px;
 }
+
+/* ---------- Geheime Abstimmung mit Handys (MECHANIK §16) ---------- */
+.vmeter.secret .vm-track {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bc) 22%, transparent) 0 8px, transparent 8px 16px);
+  animation: secretSlide 1.6s linear infinite;
+  background-size: 22px 22px;
+}
+.vmeter.secret .vpct {
+  color: var(--bc);
+}
+@keyframes secretSlide {
+  to {
+    background-position: 22px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vmeter.secret .vm-track {
+    animation: none;
+  }
+}

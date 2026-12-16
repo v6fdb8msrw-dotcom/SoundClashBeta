@@ -469,3 +469,12 @@ kein Glücksrad.
 6. Nächste Runde (Best of 3/5) startet direkt mit neuen Karten. Podest wie gewohnt.
 
 Gespeichert: `situ: true` und `situSeen` nur, wenn benutzt. Geprüft mit Unit-Tests.
+
+## 16. Geheime Abstimmung mit Handys (Tims Wunsch, 16.12.2026)
+
+Wird mit Handys abgestimmt (`S.phoneMode`, „Abstimmung“), bleibt während der Abstimmung geheim, wer wie
+viele Stimmen hat: keine Prozente, keine Balken, keine Namen („wer hat wofür gestimmt“), am Hauptgerät
+wie am Handy. Zu sehen ist nur die Gesamtzahl der Stimmen. Haben alle verbundenen Handys abgestimmt, schließt
+die Abstimmung von selbst und das Ergebnis wird aufgedeckt (`autoClose` in `host.ts`). „Abstimmung
+schließen“ am Hauptgerät bzw. beim Spielleiter geht weiterhin jederzeit. Ohne Handys bleibt alles wie im
+Original. Geprüft mit `tests/handymodus.spec.ts` und `tests/begleiter.spec.ts` (mit `NET=local`).

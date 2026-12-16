@@ -357,6 +357,8 @@ function Vote({ V, me, mineVote, avatars }: { V: HostView; me: Role; mineVote: n
   const done = V.votePhase === 'result'
   // Abgestimmt wird im Versus-Screen (Handy-Modus: erst wenn alle Songs aufgedeckt sind)
   const canVote = V.screen === 'duel' && V.audience && V.votePhase === 'tally'
+  // Mit Handys bleibt geheim, wer wofür gestimmt hat, bis die Abstimmung zu ist (MECHANIK §16)
+  const secret = canVote && V.phoneMode
   const i = V.sd ? 0 : V.duel
   return (
     <section className="r-vote">
@@ -386,7 +388,7 @@ function Vote({ V, me, mineVote, avatars }: { V: HostView; me: Role; mineVote: n
               ask({ t: 'vote', p, key: V.duelKey })
             }}
           >
-            {V.audience ? <span className="r-vfill" style={{ width: pct + '%' }} /> : null}
+            {V.audience && !secret ? <span className="r-vfill" style={{ width: pct + '%' }} /> : null}
             <span className="r-vtop">
               <Avatar src={avatars[p]} color={V.colors[p]} size={30} />
               <b className="r-vwho">{V.names[p - 1]}</b>
@@ -409,9 +411,9 @@ function Vote({ V, me, mineVote, avatars }: { V: HostView; me: Role; mineVote: n
                 <b>{so?.title || 'Kein Song gewählt'}</b>
                 {V.situ ? null : <small>{a}</small>}
               </span>
-              {V.audience ? <span className="r-pct">{pct}%</span> : null}
+              {V.audience && !secret ? <span className="r-pct">{pct}%</span> : null}
             </span>
-            {who.length ? (
+            {!secret && who.length ? (
               <span className="r-voters">
                 {who.map((r, j) =>
                   r === 'audience' ? (
@@ -437,8 +439,12 @@ function Vote({ V, me, mineVote, avatars }: { V: HostView; me: Role; mineVote: n
           : done
             ? V.voteWinner
               ? V.names[V.voteWinner - 1] + ' gewinnt die Abstimmung.'
-              : 'Stimmengleichheit – entscheidet am Hauptgerät.'
-            : mineVote
+              : V.rps
+                ? 'Stimmengleichheit – Schere, Stein, Papier entscheidet.'
+                : 'Stimmengleichheit – entscheidet am Hauptgerät.'
+            : secret
+              ? 'Geheim – aufgedeckt wird, sobald alle gestimmt haben.' + (mineVote ? ' Du kannst noch wechseln.' : '')
+              : mineVote
               ? 'Du kannst deine Stimme noch ändern.'
               : typeof me === 'number' && V.parts.includes(me)
                 ? 'Tippe auf deinen Favoriten – für deinen eigenen Song kannst du nicht stimmen.'

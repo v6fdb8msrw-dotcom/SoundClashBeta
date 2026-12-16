@@ -149,6 +149,22 @@ function onState() {
   viewT = setTimeout(() => pushView(), 120)
 }
 
+/**
+ * Mit Handys: Haben alle verbundenen Handys abgestimmt, schließt die Abstimmung von selbst und das
+ * Ergebnis wird aufgedeckt (Tims Wunsch, MECHANIK §16).
+ */
+function autoClose() {
+  const S = getState()
+  if (!S.phoneMode || S.screen !== 'duel' || S.votePhase !== 'tally') return
+  const voters = [...phones.entries()].filter(([, ph]) => ph.role !== null)
+  if (voters.length < 2 || !voters.every(([id]) => votes.has(id))) return
+  const key = duelKey(S)
+  setTimeout(() => {
+    const T = getState()
+    if (T.screen === 'duel' && T.votePhase === 'tally' && duelKey(T) === key) dispatch({ type: 'voteClose' })
+  }, 900)
+}
+
 function canAct(S: State, role: Role | null, m: PhoneMsg): boolean {
   if (role === null) return false
   switch (m.t) {
@@ -225,6 +241,7 @@ function onPhone(m: PhoneMsg, peerId: string) {
       votesKey = duelKey(getState())
       pushMine(peerId)
       notify()
+      autoClose()
       return
     }
     case 'rps':
