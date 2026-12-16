@@ -41,11 +41,13 @@ export function spinAnim(tg: number, n: number, reduce: boolean, land: () => voi
   const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2)
   const easeOutQuint = (x: number) => 1 - Math.pow(1 - x, 5)
   const frame = (t: number) => {
-    const el = t - t0
+    // Der erste Bildschirm-Takt kann einen Zeitstempel vor t0 haben – nie negativ rechnen
+    // (sonst teilt el / WIND durch 0, die Drehung wird NaN und das Rad bleibt hängen)
+    const el = Math.max(0, t - t0)
     const all = WIND + dur + SETTLE
     const p = Math.min(1, el / all)
     const prev = wheel.rot
-    if (el < WIND) wheel.rot = start - back * Math.sin((el / WIND) * Math.PI * 0.5) ** 2
+    if (WIND > 0 && el < WIND) wheel.rot = start - back * Math.sin((el / WIND) * Math.PI * 0.5) ** 2
     else if (el < WIND + dur) {
       const q = (el - WIND) / dur
       wheel.rot = start - back * (1 - easeInOut(Math.min(1, q * 4))) + (total + over) * easeOutQuint(q)
@@ -53,7 +55,7 @@ export function spinAnim(tg: number, n: number, reduce: boolean, land: () => voi
       const q = Math.min(1, (el - WIND - dur) / (SETTLE || 1))
       wheel.rot = start + total + over * (1 - easeInOut(q))
     }
-    wheel.speed = Math.abs(wheel.rot - prev) / Math.max(1, t - last)
+    wheel.speed = Math.abs(wheel.rot - prev) / Math.max(1, t - last) || 0
     last = t
     const peg = Math.floor(wheel.rot / ps)
     if (peg !== lp) {

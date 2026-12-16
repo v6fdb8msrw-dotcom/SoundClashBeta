@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { bus } from '../app/bus'
 import { dispatch, env } from '../app/store'
 import { parts, pcol, pname, pts, roundScore, sameArt, sdArt, voteTotal } from '../core/game'
 import type { State } from '../core/types'
@@ -172,6 +173,53 @@ function Card({ S, p, idx }: { S: State; p: number; idx: number }) {
   )
 }
 
+/**
+ * Sieg-Moment (Tims Wunsch): das Cover des Gewinners kommt groß nach vorn, „+Punkte“ fliegen in
+ * seinen Punktestand, Konfetti in seiner Farbe. Die Verlierer-Karte kippt weg (CSS .defeated).
+ */
+function Victory({ S, p, pt }: { S: State; p: number; pt: number }) {
+  const i = S.duel
+  const a = (S.sd ? sdArt(S, p) : S.lineup[p][i]) as string
+  const so = (S.songs[p] || [])[i]
+  const cover = so?.cover || picBigOf(a) || picOf(a) || ''
+  const col = pcol(S, p)
+  const [to, setTo] = useState<{ x: number; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = document.querySelector(`.pill.score[data-sc="${p}"]`)
+    if (el) {
+      const r = el.getBoundingClientRect()
+      setTo({ x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - innerHeight / 2 })
+    }
+    bus.emit('confetti', { s: 0.9, color: col })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <motion.div className="victory" style={{ ['--pc' as string]: col }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.6, times: [0, 0.1, 0.82, 1] }} aria-live="polite">
+      <motion.div className="vic-card" initial={{ scale: 0.3, rotateY: -40, y: 60 }} animate={{ scale: 1, rotateY: 0, y: 0 }} transition={{ type: 'spring', stiffness: 170, damping: 15 }}>
+        <div className="vic-cover">{cover ? <img src={cover} alt="" /> : <Music2 />}</div>
+        <div className="vic-who">
+          <AvImg S={S} p={p} className="vic-av" />
+          <span>
+            <span className="vic-nm">{pname(S, p)}</span>
+            <span className="vic-sub">{S.sd ? 'gewinnt den Sudden Death' : 'gewinnt das Battle'}</span>
+          </span>
+        </div>
+        {so?.title ? <div className="vic-song">{so.title}</div> : null}
+      </motion.div>
+      {S.sd ? null : (
+        <motion.div
+          className="vic-pts"
+          initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
+          animate={to ? { x: [0, 0, 0, to.x], y: [0, 0, 0, to.y], scale: [0.3, 1.3, 1.15, 0.45], opacity: [0, 1, 1, 0.2] } : { scale: 1.2, opacity: 1 }}
+          transition={{ duration: 1.8, delay: 0.35, times: [0, 0.2, 0.5, 1], ease: 'easeInOut' }}
+        >
+          +{pt}
+        </motion.div>
+      )}
+    </motion.div>
+  )
+}
+
 export function Duel({ S }: { S: State }) {
   const sd = !!S.sd,
     i = S.duel,
@@ -185,6 +233,7 @@ export function Duel({ S }: { S: State }) {
   }
   const total = voteTotal(S)
   const done = S.votePhase === 'result'
+  const won = S.winners[i] || 0
   return (
     <>
       <div className="dhead">
@@ -204,7 +253,7 @@ export function Duel({ S }: { S: State }) {
         </div>
         <div className="pchips">
           {Array.from({ length: S.players }, (_, j) => j + 1).map((p) => (
-            <span key={p} className="pill score" style={{ borderColor: pcol(S, p) }}>
+            <span key={p} className="pill score" data-sc={p} style={{ borderColor: pcol(S, p) }}>
               {pname(S, p)}:{' '}
               <motion.b key={roundScore(S, p)} initial={env.reduce ? false : { scale: 1.6, color: '#fff' }} animate={{ scale: 1, color: 'var(--text)' }}>
                 {roundScore(S, p)}
@@ -247,7 +296,8 @@ export function Duel({ S }: { S: State }) {
         )}
       </div>
       {S.audience && done && S.rps && S.rps.purpose !== 'order' ? <RpsStage S={S} /> : null}
-      {S.audience ? (
+      {won && !env.reduce ? <Victory key={'v' + i + won} S={S} p={won} pt={pt} /> : null}
+      {won ? null : S.audience ? (
         done ? (
           <div className="row" style={{ marginTop: 16 }}>
             {S.voteWinner ? (

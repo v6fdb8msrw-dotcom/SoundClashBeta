@@ -503,6 +503,9 @@ function pickNext(S: State, c: Ctx) {
   }
 }
 
+/** Dauer des Sieg-Moments nach einem Battle (ms) */
+export const WIN_MS = 2600
+
 function vote(S: State, c: Ctx, p: number) {
   stopAudio(c)
   S.rps = null
@@ -512,9 +515,10 @@ function vote(S: State, c: Ctx, p: number) {
   S.winners[S.duel] = p
   sound(c, 'ding')
   vib(c, 35)
-  // Verlierer-Karten verblassen kurz (0,9 s), dann geht es weiter – bei reduzierter Bewegung sofort.
+  // Sieg-Moment (Gewinner-Cover groß, Verlierer kippt weg, Punkte fliegen), dann geht es weiter –
+  // bei reduzierter Bewegung sofort. Früher 0,9 s, für den Sieg-Moment 2,6 s (Tims Wunsch, Dez. 2026).
   if (c.env.reduce) advance(S, c)
-  else c.fx.push({ t: 'later', ms: 900, action: { type: 'advance' } })
+  else c.fx.push({ t: 'later', ms: WIN_MS, action: { type: 'advance' } })
 }
 
 function advance(S: State, c: Ctx) {

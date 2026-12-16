@@ -104,8 +104,10 @@ export function Fx() {
       if (!raf) raf = requestAnimationFrame(loop)
     }
     const offConf = bus.on('confetti', (s) => {
-      const str = (s as number) || 1
-      const cols = AV.map((a) => a.c).concat(['#FFF3E0'])
+      // Zahl = Stärke (bunt wie im Original); { s, color } = Konfetti in einer Spielerfarbe (Battle-Sieg)
+      const o = typeof s === 'object' && s ? (s as { s?: number; color?: string }) : null
+      const str = (o ? o.s : (s as number)) || 1
+      const cols = o?.color ? [o.color, o.color, o.color, '#ffffff', '#FFF3E0'] : AV.map((a) => a.c).concat(['#FFF3E0'])
       const n = Math.round(str * 170)
       const W = innerWidth,
         H = innerHeight

@@ -143,7 +143,8 @@ Zeitpunkt pro (Runde, Duell/SD, Wahlindex) einmal festgelegt.
   Nach Schließen: eindeutige Mehrheit → Sieger mit 👑, Knopf „<Name> holt pt Punkt(e) →“;
   Gleichstand → Toast „Stimmengleichheit — entscheidet gemeinsam.“ und Knöpfe aller Spieler.
   „↻ Nochmal abstimmen“ öffnet die Abstimmung neu.
-* Sieg: Sieger des Duells gespeichert, Verlierer-Karten verblassen 0,9 s (reduziert: sofort),
+* Sieg: Sieger des Duells gespeichert, Verlierer-Karten verblassen 0,9 s (reduziert: sofort;
+  neue Fassung: 2,6 s Sieg-Moment mit großem Gewinner-Cover, fliegenden Punkten und Konfetti, Tims Wunsch),
   dann nächstes Duell (bei „Vor jedem Duell“ erst Songwahl, Top-Tracks laden) oder Rundenende.
 
 ### 2.7 Rundenende, Gleichstand, Serie
@@ -314,7 +315,7 @@ Referenzen (`tests/golden/neu/`), alles andere weiter mit dem Original.
 7. **Hinweistexte** sprechen nicht mehr von „Vorschau im Chat / Datei herunterladen“.
 8. **Stimmengleichheit im Sudden Death:** Die Auswahlknöpfe zeigen nur noch die Spieler, die antreten.
 9. **Kaderfarben** passen nach dem Laden zum gespeicherten Theme.
-10. **Doppeltipp-Schutz:** Nach „… gewinnt →“ sind die Duellkarten während des Ausblendens (0,9 s)
+10. **Doppeltipp-Schutz:** Nach „… gewinnt →“ sind die Duellkarten während des Ausblendens (0,9 s, neu 2,6 s)
     gesperrt, sodass ein Doppeltipp kein Duell überspringt.
 
 ## 10. Oberfläche (Tims Vorgaben, 12.10.2026)

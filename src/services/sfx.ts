@@ -259,7 +259,7 @@ export function pegTick(speed = 0.5) {
   if (!b) return
   const c = b.c,
     t = c.currentTime
-  const s = Math.max(0.15, Math.min(1, speed))
+  const s = Math.max(0.15, Math.min(1, speed || 0))
   // Anschlag: kurzes, gefiltertes Rauschen
   const n = c.createBufferSource()
   n.buffer = noiseBuf(c, 0.03)
