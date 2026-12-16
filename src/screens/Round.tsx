@@ -6,6 +6,7 @@ import { AvImg, Btn, Tilt } from '../ui/primitives'
 import { CountUp, Recap } from './Results'
 import { Sparkles, Trophy } from '../ui/icons'
 import { Podium } from './Podium'
+import { CoverFlow } from '../ui/CoverFlow'
 
 /** Rundenende (roundScreen im Original). */
 export function Round({ S }: { S: State }) {
@@ -63,6 +64,7 @@ export function Round({ S }: { S: State }) {
           </motion.div>
         ))}
       </div>
+      <CoverFlow S={S} />
       <Recap S={S} titel="Rückblick · wer hat welchen Platz geholt" />
       <div className="row">
         {isT(S) && (ld || S.series === 'single') ? (

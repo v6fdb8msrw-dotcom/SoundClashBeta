@@ -140,7 +140,7 @@ function Card({ S, p, idx }: { S: State; p: number; idx: number }) {
           )}
           <div className="dsong">
             <div className="top">
-              <span className={'coverwrap' + (on ? ' playing' : '')}>
+              <span className={'coverwrap gloss' + (on ? ' playing' : '')}>
                 {on ? <Vinyl cover={so.cover || glow} color={pcol(S, p)} /> : so.cover ? <img src={so.cover} alt="" /> : <span className="cph"><Music2 /></span>}
                 <CoverViz on={on} color={pcol(S, p)} />
               </span>
