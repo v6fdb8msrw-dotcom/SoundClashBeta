@@ -1,5 +1,6 @@
 import { motion, useAnimationControls } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { Wheel3D } from './Wheel3D'
 import { dispatch, env } from '../app/store'
 import { onWheelFrame, wheel } from '../app/wheelAnim'
 import { mixHex } from '../core/colors'
@@ -26,6 +27,8 @@ function segImage(name: string): HTMLImageElement | null {
   segImgs.set(name, null)
   if (!u) return null
   const im = new Image()
+  // für das 3D-Rad (WebGL-Textur) nötig; Deezer-Bilder erlauben das
+  im.crossOrigin = 'anonymous'
   im.onload = () => {
     segImgs.set(name, im)
     redraw?.()
@@ -34,7 +37,11 @@ function segImage(name: string): HTMLImageElement | null {
   return null
 }
 
-export function drawWheel(cv: HTMLCanvasElement | null, S: State) {
+/**
+ * Zeichnet das Rad. `face`: nur die Radfläche (für das 3D-Rad als Textur) – Rand, Zapfen und
+ * Bewegungsring entstehen dort echt in 3D.
+ */
+export function drawWheel(cv: HTMLCanvasElement | null, S: State, face = false) {
   if (!cv) return
   const ctx = cv.getContext('2d')
   if (!ctx) return
@@ -47,7 +54,7 @@ export function drawWheel(cv: HTMLCanvasElement | null, S: State) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   const cx = W / 2,
     cy = W / 2,
-    R = W / 2 - 14
+    R = face ? W / 2 - 1 : W / 2 - 14
   ctx.clearRect(0, 0, W, W)
   const base = WCOL.map((c) => (c.startsWith('var(') ? cssVar(c.slice(4, -1)) : c))
   const gh = GENRE_HUE[S.genre]
@@ -62,32 +69,34 @@ export function drawWheel(cv: HTMLCanvasElement | null, S: State) {
     : base
   const primary = cssVar('--primary'),
     surf = cssVar('--surface-2')
-  // Außenring
-  ctx.save()
-  ctx.shadowColor = primary
-  ctx.shadowBlur = 22
-  ctx.beginPath()
-  ctx.arc(cx, cy, R + 9, 0, Math.PI * 2)
-  ctx.fillStyle = surf
-  ctx.fill()
-  ctx.restore()
-  ctx.beginPath()
-  ctx.arc(cx, cy, R + 9, 0, Math.PI * 2)
-  ctx.strokeStyle = primary
-  ctx.lineWidth = 2.5
-  ctx.stroke()
-  // LED-Pegs (30) – leuchten am Zeiger auf
-  const PEGS = 30
-  for (let k = 0; k < PEGS; k++) {
-    const a = wheel.rot + (k / PEGS) * Math.PI * 2
-    const px = cx + Math.cos(a) * (R + 4.5),
-      py = cy + Math.sin(a) * (R + 4.5)
-    const near = Math.cos(a + Math.PI / 2) // 1 = oben am Zeiger
-    const glow = Math.max(0, near) ** 12
+  // Außenring und Zapfen (im 3D-Rad echt modelliert)
+  if (!face) {
+    ctx.save()
+    ctx.shadowColor = primary
+    ctx.shadowBlur = 22
     ctx.beginPath()
-    ctx.arc(px, py, 2.2 + glow * 1.6, 0, Math.PI * 2)
-    ctx.fillStyle = glow > 0.2 ? '#fff' : 'rgba(255,255,255,.45)'
+    ctx.arc(cx, cy, R + 9, 0, Math.PI * 2)
+    ctx.fillStyle = surf
     ctx.fill()
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(cx, cy, R + 9, 0, Math.PI * 2)
+    ctx.strokeStyle = primary
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+    // LED-Pegs (30) – leuchten am Zeiger auf
+    const PEGS = 30
+    for (let k = 0; k < PEGS; k++) {
+      const a = wheel.rot + (k / PEGS) * Math.PI * 2
+      const px = cx + Math.cos(a) * (R + 4.5),
+        py = cy + Math.sin(a) * (R + 4.5)
+      const near = Math.cos(a + Math.PI / 2) // 1 = oben am Zeiger
+      const glow = Math.max(0, near) ** 12
+      ctx.beginPath()
+      ctx.arc(px, py, 2.2 + glow * 1.6, 0, Math.PI * 2)
+      ctx.fillStyle = glow > 0.2 ? '#fff' : 'rgba(255,255,255,.45)'
+      ctx.fill()
+    }
   }
   const n = S.pool.length
   if (!n) {
@@ -173,7 +182,7 @@ export function drawWheel(cv: HTMLCanvasElement | null, S: State) {
   ctx.fillStyle = sh
   ctx.fill()
   // Bewegungsunschärfe-Andeutung bei hoher Geschwindigkeit
-  if (wheel.speed > 0.012 && !env.reduce) {
+  if (!face && wheel.speed > 0.012 && !env.reduce) {
     ctx.beginPath()
     ctx.arc(cx, cy, R * 0.98, 0, Math.PI * 2)
     ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.25, wheel.speed * 6)})`
@@ -184,34 +193,80 @@ export function drawWheel(cv: HTMLCanvasElement | null, S: State) {
 
 export function Wheel({ S, revealing, children }: { S: State; revealing: boolean; children?: React.ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const sRef = useRef(S)
   const ptr = useAnimationControls()
   const flickStart = useRef<{ x: number; y: number; t: number } | null>(null)
+  // 3D-Rad (three.js, erst bei Bedarf geladen). Fläche kommt aus der 2D-Zeichnung als Textur.
+  const w3d = useRef<Wheel3D | null>(null)
+  const faceCv = useRef<HTMLCanvasElement | null>(null)
+  const [is3d, set3d] = useState(false)
   sRef.current = S
-  useLayoutEffect(() => drawWheel(ref.current, S))
+  const paint = () => {
+    if (w3d.current && faceCv.current) {
+      drawWheel(faceCv.current, sRef.current, true)
+      w3d.current.render(wheel.rot)
+    } else drawWheel(ref.current, sRef.current)
+  }
+  useLayoutEffect(paint)
+  useEffect(() => {
+    if (env.reduce || !box.current) return
+    let alive = true
+    void import('./Wheel3D').then(({ createWheel3D }) => {
+      if (!alive || !box.current) return
+      faceCv.current = document.createElement('canvas')
+      drawWheel(faceCv.current, sRef.current, true)
+      const w = createWheel3D(box.current, faceCv.current)
+      if (!w) return
+      w3d.current = w
+      w.setAccent(cssVar('--primary'))
+      set3d(true)
+      paint()
+    })
+    return () => {
+      alive = false
+      w3d.current?.dispose()
+      w3d.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    w3d.current?.setAccent(cssVar('--primary'))
+    paint()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [S.theme])
   useEffect(() => {
     let flick = 0
     const off = onWheelFrame(() => {
-      drawWheel(ref.current, sRef.current)
+      paint()
       if (wheel.pegFlick && !env.reduce) {
         wheel.pegFlick = 0
         flick++
-        void ptr.start({ rotate: [0, -16, 0], transition: { duration: 0.12, ease: 'easeOut' } })
+        if (w3d.current) w3d.current.flick(Math.min(1, wheel.speed * 25))
+        else
+          void ptr.start({
+            rotate: [0, -16, 0],
+            transition: { duration: 0.12, ease: 'easeOut' },
+          })
       }
     })
-    const rs = () => drawWheel(ref.current, sRef.current)
-    redraw = rs
+    const rs = () => {
+      w3d.current?.resize()
+      paint()
+    }
+    redraw = paint
     window.addEventListener('resize', rs)
     // Schriften können nach dem ersten Zeichnen kommen
-    void document.fonts?.ready.then(rs)
+    void document.fonts?.ready.then(paint)
     return () => {
       off()
       window.removeEventListener('resize', rs)
       void flick
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ptr])
   return (
-    <div className={'wheelbox' + (revealing ? ' revealing' : '') + (S.spin ? ' spinning' : '')}>
+    <div ref={box} className={'wheelbox' + (is3d ? ' w3d-on' : '') + (revealing ? ' revealing' : '') + (S.spin ? ' spinning' : '')}>
       <motion.div className="ptr" animate={ptr} aria-hidden />
       <canvas
         id="wheel"
@@ -219,7 +274,13 @@ export function Wheel({ S, revealing, children }: { S: State; revealing: boolean
         width={600}
         height={600}
         aria-label={'Glücksrad mit ' + S.pool.length + ' Künstlern – wischen oder SPIN tippen'}
-        onPointerDown={(e) => (flickStart.current = { x: e.clientX, y: e.clientY, t: performance.now() })}
+        onPointerDown={(e) =>
+          (flickStart.current = {
+            x: e.clientX,
+            y: e.clientY,
+            t: performance.now(),
+          })
+        }
         onPointerUp={(e) => {
           // Wisch-Geste: kräftig über das Rad ziehen = drehen (wie der Knopf)
           const f = flickStart.current

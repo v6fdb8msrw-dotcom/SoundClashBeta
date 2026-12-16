@@ -56,8 +56,10 @@ function Cluster({ S, p, pl, ro, place }: { S: State; p: number; pl: number; ro?
   for (let i = 0; i < N(S); i++) slots.push(<Slot key={i} S={S} p={p} i={i} active={active} ro={ro} />)
   // Listen-Raster neben dem Rad: #1 … #5 untereinander, bei mehr Plätzen in 2–3 Spalten
   const cols = N(S) <= 5 ? 1 : N(S) <= 10 ? 2 : 3
+  // Seite neben dem Rad: die Felder neigen sich leicht zum Rad hin (3D, nur am breiten Bildschirm)
+  const gc = (place as Record<string, string> | undefined)?.['--gc']
   return (
-    <motion.div className={'pcluster' + (active ? ' on' : '')} style={{ ['--pc' as string]: col, ['--cols' as string]: cols, ['--srows' as string]: Math.ceil(N(S) / cols), ['--mcols' as string]: N(S) <= 5 ? N(S) : Math.ceil(N(S) / 2), ...place }} layout={false} animate={{ scale: active ? 1 : 0.985 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
+    <motion.div className={'pcluster' + (active ? ' on' : '') + (gc === '1' ? ' side-l' : gc === '3' ? ' side-r' : '')} style={{ ['--pc' as string]: col, ['--cols' as string]: cols, ['--srows' as string]: Math.ceil(N(S) / cols), ['--mcols' as string]: N(S) <= 5 ? N(S) : Math.ceil(N(S) / 2), ...place }} layout={false} animate={{ scale: active ? 1 : 0.985 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
       <div className="pch">
         <AvImg S={S} p={p} />
         <span>

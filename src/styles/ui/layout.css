@@ -20,6 +20,19 @@
     grid-column: var(--gc, auto);
     grid-row: var(--gr, auto);
   }
+  /* Leichter 3D-Effekt: die Spielfelder neigen sich zum Rad hin, wie Flügel einer Bühne.
+     Eigene rotate-Eigenschaft, damit sie sich mit der Skalierung (motion, transform) verträgt. */
+  .draftgrid.sides {
+    perspective: 1400px;
+  }
+  .draftgrid.sides > .pcluster.side-l {
+    rotate: y 9deg;
+    transform-origin: left center;
+  }
+  .draftgrid.sides > .pcluster.side-r {
+    rotate: y -9deg;
+    transform-origin: right center;
+  }
   .draftgrid.sides .draftstage .wheelbox {
     width: min(540px, 36vw, calc(100vh - 290px));
     min-width: 360px;

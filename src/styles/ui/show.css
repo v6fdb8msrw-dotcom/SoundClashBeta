@@ -763,3 +763,22 @@
     animation: none;
   }
 }
+
+/* ---------- 3D-Glücksrad (three.js) ---------- */
+.wheel3d {
+  position: absolute;
+  inset: -6%;
+  width: 112% !important;
+  height: 112% !important;
+  z-index: 1;
+  pointer-events: none;
+}
+.wheelbox.w3d-on #wheel {
+  opacity: 0;
+}
+.wheelbox.w3d-on .ptr {
+  display: none;
+}
+.wheelbox.w3d-on .hub {
+  z-index: 2;
+}
