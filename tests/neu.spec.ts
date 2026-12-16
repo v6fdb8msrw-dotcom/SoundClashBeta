@@ -115,7 +115,9 @@ test('Startseite · Modus-Kacheln, Feinheiten eingeklappt, Favoriten-Modus, Fern
   // Spieler, Modus und Künstler-Topf sind sichtbar, Feinheiten eingeklappt
   await expect(page.locator('[data-op="players"][data-v="3"]')).toBeVisible()
   await expect(page.locator('#alist')).toBeVisible()
-  await expect(page.locator('[data-modetile]')).toHaveCount(4)
+  // Klassisch, Favoriten, Gleicher Künstler, Turnier und „Was läuft?“ (MECHANIK §15)
+  await expect(page.locator('[data-modetile]')).toHaveCount(5)
+  await expect(page.locator('[data-modetile="situ"]')).toContainText('Was läuft?')
   await expect(page.locator('[data-op="songMode"][data-v="upfront"]')).toBeHidden()
   await page.locator('#advToggle').click()
   await expect(page.locator('[data-op="songMode"][data-v="upfront"]')).toBeVisible()
