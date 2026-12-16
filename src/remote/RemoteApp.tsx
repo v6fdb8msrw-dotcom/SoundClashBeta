@@ -4,7 +4,7 @@ import { mmss } from '../core/game'
 import type { RpsSign, Track } from '../core/types'
 import { play, stopAudio } from '../services/audio'
 import { picOf } from '../services/catalog'
-import { MQ, TQ, dzSearchArtist, loadTopsFor, onSongQuery, trackList } from '../services/deezer'
+import { MQ, TQ, dzSearchArtist, loadTopsFor, markFree, onSongQuery, trackList } from '../services/deezer'
 import { Eq, useAudio, useDeezer } from '../ui/primitives'
 import { RPS, RpsIcon, rpsLabel } from '../ui/Rps'
 import { Vinyl } from '../ui/Vinyl'
@@ -106,7 +106,9 @@ function SongPicker({ V, me, i, artist }: { V: HostView; me: number; i: number; 
   const { playing } = useAudio()
   const key = 'r' + i
   useEffect(() => {
-    void loadTopsFor([artist], { genre: () => V.genre, eras: () => 'off' })
+    // „Was läuft?“: freie Suche, ohne Suchbegriff die Charts
+    if (V.situ) void markFree([artist])
+    else void loadTopsFor([artist], { genre: () => V.genre, eras: () => 'off' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artist])
   const { list, stale } = trackList(key, artist)
@@ -119,7 +121,7 @@ function SongPicker({ V, me, i, artist }: { V: HostView; me: number; i: number; 
         <input type="text" className="r-search" placeholder="Song suchen…" defaultValue={TQ[key] || ''} onChange={(e) => onSongQuery(key, artist, e.target.value)} autoComplete="off" />
       </div>
       <p className="r-label">
-        {(TQ[key] || '').trim() ? 'Suchergebnisse' : 'Top Tracks'}
+        {(TQ[key] || '').trim() ? 'Suchergebnisse' : V.situ ? 'Aktuelle Charts · oder such jeden Song' : 'Top Tracks'}
         {stale ? ' · sucht…' : ''}
       </p>
       <div className="r-tracks">
@@ -212,6 +214,37 @@ function MyLineup({ V, me }: { V: HostView; me: number }) {
       <p className="r-kicker">Dein Line-up · {V.scores[me] || 0} Punkte</p>
       {rows}
     </section>
+  )
+}
+
+/** „Was läuft?“ (MECHANIK §15): wer hinten liegt, schreibt am Handy die letzte Situation. */
+function SituWritePhone({ V, me, avatars }: { V: HostView; me: number; avatars: Record<number, string> }) {
+  const w = V.situWriter || 0
+  const [text, setText] = useState('')
+  if (w !== me) {
+    return (
+      <Hero color={V.colors[w] || 'var(--primary)'} kicker="Was läuft? · letzte Situation" title={<>{V.names[w - 1]} schreibt die letzte Karte</>} sub="Wer hinten liegt, bestimmt die letzte Situation.">
+        <div className="r-draw">
+          <Avatar src={avatars[w]} color={V.colors[w]} size={72} />
+        </div>
+      </Hero>
+    )
+  }
+  return (
+    <>
+      <Hero color={V.colors[me]} kicker="Du liegst hinten" title="Schreib die letzte Karte" sub="Eine Situation – alle suchen den Song, der dazu laufen muss." pulse />
+      <section className="r-card r-situwrite">
+        <textarea className="r-situ-input" data-rsitu maxLength={160} rows={4} placeholder="Du stehst … welcher Song läuft?" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="r-actions">
+          <button className="r-primary" data-rsitusend disabled={!text.trim()} onClick={() => (vib([20, 30, 20]), ask({ t: 'situCard', text }))}>
+            Karte spielen
+          </button>
+          <button className="r-ghost" onClick={() => ask({ t: 'situSkip' })}>
+            Karte aus dem Stapel
+          </button>
+        </div>
+      </section>
+    </>
   )
 }
 
@@ -625,7 +658,7 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
   }
   if (V.screen === 'pick') {
     const i = V.duel
-    const slotLabel = V.sd ? 'Sudden Death' : 'Platz #' + (i + 1) + ' · ×' + V.slotPts[i]
+    const slotLabel = V.sd ? 'Sudden Death' : (V.situ ? 'Situation ' + (i + 1) : 'Platz #' + (i + 1)) + ' · ×' + V.slotPts[i]
     // Handy-Modus: alle wählen gleichzeitig
     if (V.phoneMode) {
       const gate = sdGate(V, p, avatars)
@@ -654,11 +687,15 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
         }
         return (
           <>
-            <Hero color={V.colors[p]} kicker={'Deine Songwahl · ' + slotLabel} title={a} sub="Alle wählen gleichzeitig. Hör leise am Handy rein.">
-              <div className="r-draw small">
-                <ArtistPic V={V} name={a} size={64} round />
-              </div>
-            </Hero>
+            {V.situ ? (
+              <Hero color={V.colors[p]} kicker={'Was läuft? · ' + slotLabel} title={<span className="r-situ">{a}</span>} sub="Such den Song, der hier laufen muss – egal von wem." />
+            ) : (
+              <Hero color={V.colors[p]} kicker={'Deine Songwahl · ' + slotLabel} title={a} sub="Alle wählen gleichzeitig. Hör leise am Handy rein.">
+                <div className="r-draw small">
+                  <ArtistPic V={V} name={a} size={64} round />
+                </div>
+              </Hero>
+            )}
             <section className="r-card">
               <SongPicker V={V} me={p} i={V.sd ? 0 : i} artist={a} />
               <div className="r-actions">
@@ -718,6 +755,7 @@ function Turn({ code, V, me, avatars }: { code: string; V: HostView; me: Role; a
     return <SongsAll V={V} me={p} />
   }
   if (V.screen === 'listen' && V.listen) return <RevealPhone V={V} me={p} avatars={avatars} />
+  if (V.screen === 'situWrite') return <SituWritePhone V={V} me={p} avatars={avatars} />
   if (V.screen === 'duel') {
     const nowP = V.nowPlaying
     return (

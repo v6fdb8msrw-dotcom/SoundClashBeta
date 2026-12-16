@@ -407,8 +407,27 @@ export interface TopsCtx {
   eras: () => string
 }
 
+/**
+ * „Was läuft?“ (MECHANIK §15): Situationen statt Künstler. Für sie sucht die Songwahl frei über ganz
+ * Deezer; ohne Suchbegriff stehen die aktuellen Deezer-Charts da.
+ */
+const FREE = new Set<string>()
+let chart: Promise<Track[]> | null = null
+export const isFree = (name: string) => FREE.has(ak(name))
+export async function markFree(names: string[]) {
+  const fresh = names.filter((n) => n && !FREE.has(ak(n)))
+  if (!fresh.length) return
+  fresh.forEach((n) => FREE.add(ak(n)))
+  chart ??= dz('chart/0/tracks', { limit: 60 })
+    .then((r) => (r.data || []) as Track[])
+    .catch(() => [])
+  const list = await chart
+  fresh.forEach((n) => (TOPS[ak(n)] = list))
+  notify()
+}
+
 export async function loadTopsFor(names: string[], ctx: TopsCtx) {
-  const all = names.filter((n) => n && TOPS[ak(n)] === undefined)
+  const all = names.filter((n) => n && TOPS[ak(n)] === undefined && !isFree(n))
   for (let i = 0; i < all.length; i += 4) {
     await Promise.all(
       all.slice(i, i + 4).map(async (n) => {
@@ -473,6 +492,19 @@ export function onSongQuery(key: string, artist: string, q: string) {
     const my = (songSeq[key] = (songSeq[key] || 0) + 1),
       qq = q.trim()
     let res: Track[] = []
+    if (isFree(artist)) {
+      // freie Suche: Song oder Künstler, alles erlaubt
+      try {
+        res = await dzTracks(qq, 40)
+      } catch {
+        // weiter
+      }
+      if (my !== songSeq[key]) return
+      SR[key] = res
+      SRQ[key] = qq
+      notify()
+      return
+    }
     // Deezer verlangt track:"..." – ohne das wird der Songname ignoriert
     try {
       res = await dzTracks('artist:"' + artist + '" track:"' + qq + '"', 25)
@@ -519,6 +551,7 @@ export function trackList(key: string, artist: string): { list: Track[] | null; 
   const tr = TOPS[ak(artist)]
   if (tr === undefined) return { list: null, live: false, stale: false }
   if (!q) return { list: tr, live: false, stale: false }
+  if (isFree(artist)) return { list: q.length >= 2 && SR[key] ? SR[key] : [], live: true, stale: q.length >= 2 && SRQ[key] !== raw }
   const words = q.split(/\s+/).filter(Boolean)
   const local = tr.filter((t) => titleHit(t, words))
   const extra: Track[] = []

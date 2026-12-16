@@ -9,6 +9,7 @@ import { Warn } from '../ui/Warn'
 import { Tracks } from './Tracks'
 import { useOnline } from './PhoneMode'
 import { Smartphone } from '../ui/icons'
+import { SituCard } from '../ui/SituCard'
 
 /** Pick-Timer: Startzeit je (Runde, Duell/SD, Wahl) einmal festgelegt (pickTimerSync im Original). */
 const timer = { key: '', deadline: 0 }
@@ -79,6 +80,7 @@ export function Pick({ S }: { S: State }) {
     <>
       <Warn S={S} />
       {S.pickSec ? <PickTimer S={S} /> : null}
+      {S.situ ? <SituCard S={S} /> : null}
       <div className="dhead">
         <div className="pills">
           <span className="pill">
@@ -110,7 +112,7 @@ export function Pick({ S }: { S: State }) {
                 <span>
                   <span className="nm">{pname(S, q)}</span>
                   <br />
-                  <span className="st">{done ? 'gewählt' : q === p ? 'wählt …' : qa || 'wartet'}</span>
+                  <span className="st">{done ? 'gewählt' : q === p ? 'wählt …' : S.situ ? 'wartet' : qa || 'wartet'}</span>
                 </span>
               </motion.div>
             )
@@ -127,14 +129,21 @@ export function Pick({ S }: { S: State }) {
           {pname(S, p)}
         </motion.h2>
         <span className="lede" style={{ margin: 0 }}>
-          {sd ? 'Sudden Death' : 'Platz #' + (i + 1)} · <span style={{ color: 'var(--primary)' }}>{a}</span>
+          {sd ? 'Sudden Death' : (S.situ ? 'Situation ' : 'Platz #') + (i + 1)}
+          {S.situ ? ' · such den passenden Song' : <> · <span style={{ color: 'var(--primary)' }}>{a}</span></>}
         </span>
       </div>
       <div className="pick-body">
         <div className="pcol" style={{ ['--pc' as string]: pcol(S, p) }}>
           <div className="ph">
-            <ArtImg n={a} style={{ width: 38, height: 38, borderRadius: 11 }} />
-            <span className="nm">{a}</span>
+            {S.situ ? (
+              <span className="nm">Songwahl · {pname(S, p)}</span>
+            ) : (
+              <>
+                <ArtImg n={a} style={{ width: 38, height: 38, borderRadius: 11 }} />
+                <span className="nm">{a}</span>
+              </>
+            )}
             <span className={'badge ' + (!sd && pt === 2 ? 'two' : '')} style={{ marginLeft: 'auto' }}>
               {sd ? 'SD' : '#' + (i + 1) + (pt === 2 ? ' ×2' : '')}
             </span>

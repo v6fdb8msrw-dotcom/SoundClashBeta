@@ -3,7 +3,7 @@ import { defaultEnv, initialState, pname, reduce, savedSettings, type Action, ty
 import type { State } from '../core/types'
 import * as audio from '../services/audio'
 import { GEN } from '../services/catalog'
-import { famousPoolMulti, loadTops, loadTopsFor, timelinePool } from '../services/deezer'
+import { famousPoolMulti, loadTops, loadTopsFor, markFree, timelinePool } from '../services/deezer'
 import { recordRivalry } from '../services/rivalry'
 import * as sfx from '../services/sfx'
 import { saveSettings } from '../services/storage'
@@ -80,6 +80,9 @@ function runFx(f: Fx) {
       return
     case 'loadTopsFor':
       void loadTopsFor(f.names, topsCtx)
+      return
+    case 'free':
+      void markFree(f.names)
       return
     case 'loadTops': {
       const names: string[] = []

@@ -25,6 +25,7 @@ import { Presence, setOpenSel } from './ui/primitives'
 import { SceneCut } from './ui/SceneCut'
 import { Fit } from './ui/Fit'
 import { Splash } from './ui/Splash'
+import { SituWrite } from './screens/SituWrite'
 import { Toast } from './ui/Toast'
 import { TopBar } from './ui/TopBar'
 import { UpdatePrompt } from './ui/UpdatePrompt'
@@ -74,6 +75,8 @@ function ScreenView({ S }: { S: State }): ReactNode {
       return S.phoneMode ? <PhonePick S={S} /> : <Pick S={S} />
     case 'listen':
       return <Listen S={S} />
+    case 'situWrite':
+      return <SituWrite S={S} />
     case 'duel':
       return <Duel S={S} />
     case 'round':

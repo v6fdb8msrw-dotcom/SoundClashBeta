@@ -323,3 +323,60 @@ describe('Gleichstand und Schere-Stein-Papier (Tims Wunsch, MECHANIK §13)', () 
     expect(S.rps ?? null).toBe(null)
   })
 })
+
+describe('„Was läuft?“ (Tims Wunsch, MECHANIK §15)', () => {
+  function situStart(players: number, size = 5) {
+    let S = run(initialState(), { type: 'load', saved: null }, { type: 'go', to: 'setup' }, { type: 'pick', id: 'situ', v: '1' })
+    S = run(S, { type: 'pick', id: 'players', v: String(players) }, { type: 'pick', id: 'size', v: String(size) })
+    // kein Künstler-Topf nötig
+    return run(S, { type: 'start' })
+  }
+  it('zieht Karten statt Künstler, kein Glücksrad, alle haben dieselbe Situation', () => {
+    const S = situStart(3)
+    expect(S.screen).toBe('pick')
+    expect(S.situCards).toHaveLength(5)
+    expect(new Set(S.situCards).size).toBe(5)
+    expect(S.lineup[1]).toEqual(S.situCards)
+    expect(S.lineup[3]).toEqual(S.situCards)
+  })
+  it('vor der letzten Karte schreibt der Letztplatzierte; danach ganz normal weiter', () => {
+    let S = { ...situStart(3), audience: false }
+    // P1 gewinnt 1–3, P2 gewinnt 4 → P3 liegt hinten
+    for (const w of [1, 1, 2, 2]) {
+      S = run(S, { type: 'pickNext' }, { type: 'pickNext' }, { type: 'pickNext' })
+      while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+      S = run(S, { type: 'win', p: w })
+    }
+    expect(S.screen).toBe('situWrite')
+    expect(S.situWriter).toBe(3)
+    S = run(S, { type: 'situCard', text: '  Du hast im Lotto gewonnen und es ist Montag.  ' })
+    expect(S.screen).toBe('pick')
+    expect(S.situCards![4]).toBe('Du hast im Lotto gewonnen und es ist Montag.')
+    expect(S.lineup[2][4]).toBe('Du hast im Lotto gewonnen und es ist Montag.')
+  })
+  it('„Karte aus dem Stapel“ behält die gezogene Karte; nächste Runde ohne Wiederholung', () => {
+    let S = { ...situStart(2), audience: false }
+    const first = S.situCards!.slice()
+    for (const w of [1, 1, 2, 2]) {
+      S = run(S, { type: 'pickNext' }, { type: 'pickNext' })
+      while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+      S = run(S, { type: 'win', p: w })
+    }
+    expect(S.screen).toBe('situWrite')
+    S = run(S, { type: 'situSkip' })
+    expect(S.situCards).toEqual(first)
+    S = run(S, { type: 'pickNext' }, { type: 'pickNext' })
+    while (S.screen === 'listen') S = run(S, { type: 'listenPlay' }, { type: 'listenNext' })
+    S = run(S, { type: 'win', p: 1 })
+    expect(S.screen).toBe('round')
+    S = run(S, { type: 'pick', id: 'series', v: 'bo3' })
+    S = run(S, { type: 'nextRound' })
+    expect(S.screen).toBe('pick')
+    expect(S.situCards!.some((c) => first.includes(c))).toBe(false)
+  })
+  it('Song bekommt den Künstler in den Titel (es gibt keinen Künstler-Platz)', () => {
+    let S = situStart(2)
+    S = run(S, { type: 'pickSong', p: 1, i: 0, track: { id: 1, title: 'Mr. Brightside', title_short: 'Mr. Brightside', duration: 222, preview: '', artist: { name: 'The Killers' }, album: { cover_medium: '' } } as never })
+    expect(S.songs[1][0]!.title).toBe('Mr. Brightside – The Killers')
+  })
+})

@@ -12,6 +12,7 @@ import { ArtImg, AvImg, Btn, useAudio } from '../ui/primitives'
 import { Vinyl } from '../ui/Vinyl'
 import { Tracks } from './Tracks'
 import { RpsStage } from './RpsStage'
+import { SituCard } from '../ui/SituCard'
 import { ArrowRight, Pause, Play, RefreshCw, SkipForward, Smartphone } from '../ui/icons'
 
 /**
@@ -46,6 +47,7 @@ export function PhonePick({ S }: { S: State }) {
         </p>
       </div>
       {S.rps?.purpose === 'order' ? <RpsStage S={S} /> : null}
+      {S.situ ? <SituCard S={S} /> : null}
       <div className="ptiles">
         {ps.map((p, k) => {
           const a = artistOf(S, p, i)
@@ -63,10 +65,12 @@ export function PhonePick({ S }: { S: State }) {
               <span className={'ptile-phone' + (online.has(p) ? ' on' : '')}>{online.has(p) ? 'verbunden' : '–'}</span>
               <AvImg S={S} p={p} className="ptile-av" />
               <div className="ptile-name">{pname(S, p)}</div>
-              <div className="ptile-art">
-                <ArtImg n={a} />
-                {a}
-              </div>
+              {S.situ ? null : (
+                <div className="ptile-art">
+                  <ArtImg n={a} />
+                  {a}
+                </div>
+              )}
               <div className="ptile-state">
                 {ready ? (
                   'bereit'
@@ -280,6 +284,7 @@ export function Listen({ S }: { S: State }) {
       <p className="kicker rv-kicker">
         Runde {S.round} · {S.sd ? 'Sudden Death' : 'Platz #' + (S.duel + 1) + ' · ×' + pts(S, S.duel + 1)} · Song {L.idx + 1} von {L.order.length}
       </p>
+      {S.situ ? <SituCard S={S} small /> : null}
       <div className="rv-main" key={key}>
         <motion.div
           className={'rv-disc' + (L.shown ? ' shown' : '')}
@@ -298,10 +303,12 @@ export function Listen({ S }: { S: State }) {
               <b>{pname(S, p)}</b>
             </span>
           </motion.div>
-          <motion.div className="rv-artist" initial={env.reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
-            <ArtImg n={a} />
-            <span>{a}</span>
-          </motion.div>
+          {S.situ ? null : (
+            <motion.div className="rv-artist" initial={env.reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+              <ArtImg n={a} />
+              <span>{a}</span>
+            </motion.div>
+          )}
           <AnimatePresence mode="wait" initial={false}>
             {L.shown ? (
               <motion.h2

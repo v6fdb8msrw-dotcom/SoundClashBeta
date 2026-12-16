@@ -20,7 +20,8 @@ Fassung. Das Original wird mit `tests/golden` verglichen, die neue Fassung mit `
 Diese Referenzen unterscheiden sich vom Original nur durch die freigegebenen Korrekturen. Jede
 Änderung muss danach weiterhin grün sein.
 
-Nur **Sound Clash** ist sichtbar (Tims Wunsch): Start direkt in der Einrichtung. Guess the Song,
+Neu: Situations-Modus **„Was läuft?“** (MECHANIK §15, Karten in `src/data/situations.ts`), Zählweisen (§14),
+Schere-Stein-Papier bei Gleichstand (§13). Nur **Sound Clash** ist sichtbar (Tims Wunsch): Start direkt in der Einrichtung. Guess the Song,
 Timeline, Jahrzehnt-Duell und Sing it Back sind ausgeblendet (Logik in `src/core`, Bildschirme ungenutzt
 in `src/screens`, Tests dafür nur gegen das Original). Das Interface soll schlicht bleiben (wie Muscle
 Studio): wenige Knöpfe, Menü oben rechts, seltene Optionen unter „Mehr Optionen“.
@@ -105,7 +106,7 @@ Die Herkunft `v6fdb8msrw-dotcom.github.io` teilen sich Sound Clash und **Muscle 
 
 | Schlüssel | Inhalt |
 |---|---|
-| `soundclash.app.settings` | Einstellungen, Namen, Avatare, Topf, Turnier-Kader (Format wie `save()` im Original, plus `pickSec`, `autoScroll`, `phoneMode`) |
+| `soundclash.app.settings` | Einstellungen, Namen, Avatare, Topf, Turnier-Kader (Format wie `save()` im Original, plus `pickSec`, `autoScroll`, `phoneMode`; neu nur wenn benutzt: `scoring`, `situ`, `situSeen`) |
 | `soundclash.app.rivalry` | Ewige Rivalität `{ "a|b": {a,b,aw,bw,draws,last} }` |
 | `soundclash.v5`, `soundclash.rivalry` | alte Schlüssel des Originals – nur lesen (einmalige Übernahme), nie ändern |
 | `soundclash.app.display` | Bildschirm „laptop“ oder „tv“ (nur dieses Gerät, nicht im Spielstand/Backup) |

@@ -6,7 +6,7 @@ import { eraAt, eraCheck, mmss, pcol } from '../core/game'
 import type { State, Track } from '../core/types'
 import { play } from '../services/audio'
 import { ak } from '../services/catalog'
-import { MQ, TQ, onSongQuery, spot, trackList, trackYear, yt } from '../services/deezer'
+import { MQ, TQ, isFree, onSongQuery, spot, trackList, trackYear, yt } from '../services/deezer'
 import { burstAt } from '../ui/Fx'
 import { Eq, useAudio, useDeezer } from '../ui/primitives'
 import { ExternalLink, Music2, Pause, Play, Search, Timer } from '../ui/icons'
@@ -28,7 +28,7 @@ export function Tracks({ S, p, i, artist }: { S: State; p: number; i: number; ar
   }, [list])
   const era = eraAt(S, i)
   const chosen = (S.songs[p] || [])[i]
-  const label = ((TQ[key] || '').trim() ? 'Suchergebnisse' : 'Top Tracks')
+  const label = (TQ[key] || '').trim() ? 'Suchergebnisse' : isFree(artist) ? 'Aktuelle Charts · oder such jeden Song' : 'Top Tracks'
 
   function pickRow(t: Track, el: HTMLElement) {
     const fit = eraCheck(S, i, trackYear(t))

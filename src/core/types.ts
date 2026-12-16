@@ -8,6 +8,8 @@ export type Screen =
   | 'gssetup' | 'gsplay' | 'sbsetup' | 'sbplay' | 'tlsetup' | 'tlplay' | 'ddsetup' | 'ddplay' | 'soon'
   /** Handy-Modus: Songs laufen nacheinander auf dem Hauptgerät, bevor entschieden wird. */
   | 'listen'
+  /** „Was läuft?“: der Letztplatzierte schreibt die letzte Karte selbst (MECHANIK §15). */
+  | 'situWrite'
 
 /** Gewählter Song pro Platz. */
 export interface Song {
@@ -192,6 +194,14 @@ export interface State {
   phoneMode: boolean
   /** Zählweise (Tims Wunsch, MECHANIK §14): klassisch wie im Original, steigend 1-2-3-4-5, Stufen 1-1-2-2-3. */
   scoring?: Scoring
+  /** „Was läuft?“ (MECHANIK §15): Situationskarten statt Künstler, jeder wählt frei einen Song. */
+  situ?: boolean
+  /** gezogene Karten der Runde (stehen auch im Line-up an Stelle der Künstler) */
+  situCards?: string[] | null
+  /** wer die letzte Karte selbst schreibt */
+  situWriter?: number | null
+  /** schon gespielte Karten (Index im Stapel), damit sich nichts wiederholt, bis der Stapel durch ist */
+  situSeen?: number[]
   /** Favoriten-Modus: jeder legt eigene Lieblingskünstler in den Topf, gezogen werden bevorzugt die der anderen */
   favMode: boolean
   /** Songs vor dem Duell einzeln aufdecken (wie im Handy-Modus), auch am Hauptgerät */
@@ -245,6 +255,8 @@ export interface SavedSettings {
   pickSec?: number
   phoneMode?: boolean
   scoring?: Scoring
+  situ?: boolean
+  situSeen?: number[]
   favMode?: boolean
   reveal?: boolean
   favOwner?: Record<string, number>

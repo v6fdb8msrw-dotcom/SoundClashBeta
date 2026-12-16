@@ -1,6 +1,7 @@
 import { produce } from 'immer'
 import { AVATARS } from '../data/avatars'
 import { resetColorCache, setBodyTheme, themeColors } from './colors'
+import { SITUATIONS } from '../data/situations'
 import { AV, BGS, DIFF_CFG, ERAS, GUESS_STEPS, THEME_DEFAULT_BG, THEMES, decadeOf, eraOk, MAX_PLAYERS } from './constants'
 import type { PoolSong, RpsSign, SavedSettings, Song, State, Track, WinnerRecord } from './types'
 
@@ -45,6 +46,7 @@ export type Fx =
   | { t: 'startAmbienceIfPlaying' }
   | { t: 'bgSeed' }
   | { t: 'loadTopsFor'; names: string[] }
+  | { t: 'free'; names: string[] }
   | { t: 'loadTops' }
   | { t: 'later'; ms: number; action: Action }
   | { t: 'loadPool'; kind: 'gs' | 'sb' | 'tl' | 'dd'; genres: string[]; diff?: string }
@@ -55,7 +57,7 @@ export type Fx =
 
 export type PickId =
   | 'theme' | 'players' | 'size' | 'series' | 'genre' | 'songMode' | 'sameArtist' | 'mode' | 'favMode' | 'reveal' | '_x'
-  | 'audience' | 'autoScroll' | 'pickSec' | 'ambience' | 'bg' | 'phoneMode' | 'scoring'
+  | 'audience' | 'autoScroll' | 'pickSec' | 'ambience' | 'bg' | 'phoneMode' | 'scoring' | 'situ'
 
 export type Action =
   | { type: 'load'; saved: Partial<SavedSettings> | null }
@@ -96,6 +98,8 @@ export type Action =
   | { type: 'voteAgain' }
   | { type: 'vwin'; p: number }
   | { type: 'rpsPick'; p: number; v: RpsSign }
+  | { type: 'situCard'; text: string }
+  | { type: 'situSkip' }
   | { type: 'nextRound' }
   | { type: 'toFinal' }
   | { type: 'tNext' }
@@ -170,7 +174,7 @@ export const pts = (S: State, p: number) => (S.scoring === 'rising' ? p : S.scor
 export const totalPts = (S: State) => (S.scoring === 'rising' || S.scoring === 'steps' ? Array.from({ length: N(S) }, (_, i) => pts(S, i + 1)).reduce((a, b) => a + b, 0) : N(S) + twoC(S, N(S)))
 export const picks = (S: State) => S.players * N(S)
 export const pname = (S: State, p: number) => S.names[p - 1] || 'P' + p
-export const perDuel = (S: State) => S.songMode === 'perduel'
+export const perDuel = (S: State) => !!S.situ || S.songMode === 'perduel'
 export const avatarPool = (S: State) => S.custom.concat(AVATARS)
 export const pcol = (S: State, p: number) => (S.colors && S.colors[p]) || themeColors(S.theme)[(p - 1) % AV.length]
 export const pav = (S: State, p: number) => S.avatar[p] || ''
@@ -519,6 +523,12 @@ function advance(S: State, c: Ctx) {
     S.duel++
     S.pickIdx = 0
     S.ready = {}
+    if (S.situ && !S.sd && S.duel === last && N(S) >= 2) {
+      S.situWriter = situWriterOf(S, c)
+      S.screen = 'situWrite'
+      sound(c, 'ding')
+      return
+    }
     if (perDuel(S)) {
       S.screen = 'pick'
       c.fx.push({ t: 'loadTopsFor', names: duelArtists(S, S.duel) })
@@ -537,6 +547,57 @@ function startListen(S: State, c: Ctx) {
   const r = ps.length ? S.duel % ps.length : 0
   S.listen = { order: ps.slice(r).concat(ps.slice(0, r)), idx: 0, shown: false, paused: false }
   S.screen = 'listen'
+}
+
+/* ------------------------------------------------------------------ */
+/* „Was läuft?“ (Tims Wunsch, MECHANIK §15)                             */
+/* ------------------------------------------------------------------ */
+
+/** Zieht n Karten aus dem einen großen Stapel. Gespielte Karten kommen erst wieder, wenn der Stapel durch ist. */
+function drawCards(S: State, c: Ctx, n: number): string[] {
+  const all = SITUATIONS.length
+  let seen = new Set(S.situSeen || [])
+  if (all - seen.size < n) seen = new Set()
+  const free: number[] = []
+  for (let i = 0; i < all; i++) if (!seen.has(i)) free.push(i)
+  const out: string[] = []
+  for (let k = 0; k < n && free.length; k++) {
+    const j = Math.floor(c.env.rng() * free.length)
+    const idx = free.splice(j, 1)[0]
+    seen.add(idx)
+    out.push(SITUATIONS[idx])
+  }
+  S.situSeen = [...seen]
+  return out
+}
+
+/** Runde starten: Karten ziehen, kein Glücksrad – direkt zur ersten Songwahl. */
+function startSitu(S: State, c: Ctx) {
+  const n = N(S)
+  const cards = drawCards(S, c, n)
+  S.situCards = cards
+  S.situWriter = null
+  for (let p = 1; p <= S.players; p++) S.lineup[p] = cards.slice()
+  S.duel = 0
+  S.pickIdx = 0
+  S.ready = {}
+  S.screen = 'pick'
+  c.fx.push({ t: 'free', names: cards })
+  save(c)
+}
+
+/** Die letzte Karte schreibt der Letztplatzierte (bei Gleichstand entscheidet der Zufall). */
+function situWriterOf(S: State, c: Ctx) {
+  const sc = Array.from({ length: S.players }, (_, j) => ({ p: j + 1, s: score(S, j + 1) }))
+  const lo = Math.min(...sc.map((x) => x.s))
+  const low = sc.filter((x) => x.s === lo).map((x) => x.p)
+  return low[Math.floor(c.env.rng() * low.length)]
+}
+
+function setSituCard(S: State, c: Ctx, i: number, text: string) {
+  if (S.situCards) S.situCards[i] = text
+  for (let p = 1; p <= S.players; p++) if (S.lineup[p]) S.lineup[p][i] = text
+  c.fx.push({ t: 'free', names: [text] })
 }
 
 function finishRound(S: State, c: Ctx) {
@@ -562,7 +623,8 @@ function finishRound(S: State, c: Ctx) {
     S.regular = { winners: S.winners.slice(), songs: JSON.parse(JSON.stringify(S.songs)), scores: regScores }
     // Alle im Gleichstand bekommen denselben Künstler (Tims Wunsch, MECHANIK §13)
     S.sdArt = {}
-    const one = cand[Math.floor(c.env.rng() * cand.length)]
+    const one = S.situ ? drawCards(S, c, 1)[0] : cand[Math.floor(c.env.rng() * cand.length)]
+    if (S.situ) c.fx.push({ t: 'free', names: [one] })
     top.forEach((p) => {
       S.sdArt![p] = one
     })
@@ -579,7 +641,7 @@ function finishRound(S: State, c: Ctx) {
       // Tims Wunsch (MECHANIK §13): Schere-Stein-Papier entscheidet, wer zuerst einen Song wählen darf
       S.rps = { key: 'sd-' + S.round, alive: top.slice().sort((a, b) => a - b), picks: {}, n: 1, last: null, winner: null, purpose: 'order' }
     }
-    toast(c, 'Gleichstand! Sudden Death: alle bekommen ' + one)
+    toast(c, S.situ ? 'Gleichstand! Sudden Death mit einer neuen Karte.' : 'Gleichstand! Sudden Death: alle bekommen ' + one)
     sound(c, 'ding')
     c.fx.push({ t: 'loadTopsFor', names: [one] })
     return
@@ -732,6 +794,7 @@ function pick(S: State, c: Ctx, id: PickId, v: string) {
       return
     case 'favMode':
       S.favMode = v === '1'
+      if (S.favMode) S.situ = false
       S.favTurn = 1
       save(c)
       return
@@ -757,6 +820,21 @@ function pick(S: State, c: Ctx, id: PickId, v: string) {
       return
     case 'scoring':
       S.scoring = v === 'rising' || v === 'steps' ? v : 'classic'
+      save(c)
+      return
+    case 'situ':
+      S.situ = v === '1'
+      if (S.situ) {
+        S.favMode = false
+        S.sameArtist = false
+        if (isT(S)) {
+          S.mode = 'clash'
+          S.T = null
+          S.colors = null
+          S.players = 2
+          resetAll(S, c)
+        }
+      }
       save(c)
       return
     case 'autoScroll':
@@ -818,6 +896,8 @@ function load(S: State, c: Ctx, d: Partial<SavedSettings> | null) {
       if ([0, 30, 45, 60].includes(d.pickSec as number)) S.pickSec = d.pickSec as number
       if (typeof d.phoneMode === 'boolean') S.phoneMode = d.phoneMode
       if (d.scoring === 'rising' || d.scoring === 'steps') S.scoring = d.scoring
+      if (d.situ === true) S.situ = true
+      if (Array.isArray(d.situSeen)) S.situSeen = d.situSeen.filter((x) => Number.isInteger(x))
       if (isT(S)) {
         // Kaderfarben passend zum geladenen Theme berechnen
         setBodyTheme(S.theme)
@@ -850,6 +930,8 @@ export function savedSettings(S: State): SavedSettings {
     autoScroll: S.autoScroll, pickSec: S.pickSec, phoneMode: S.phoneMode, favMode: S.favMode, favOwner: S.favOwner, reveal: S.reveal,
     // nur gespeichert, wenn nicht klassisch (gespeichertes Format bleibt sonst wie bisher)
     ...(S.scoring && S.scoring !== 'classic' ? { scoring: S.scoring } : {}),
+    ...(S.situ ? { situ: true } : {}),
+    ...(S.situSeen && S.situSeen.length ? { situSeen: S.situSeen } : {}),
   }
 }
 
@@ -918,6 +1000,7 @@ function apply(S: State, a: Action, c: Ctx) {
         S.screen = 'bracket'
       } else {
         resetRound(S, c)
+        if (S.situ) return startSitu(S, c)
         S.screen = 'draft'
       }
       return
@@ -1000,6 +1083,8 @@ function apply(S: State, a: Action, c: Ctx) {
       }
       stopAudio(c)
       S.songs[a.p][a.i] = songFromTrack(a.track)
+      // „Was läuft?“: kein Künstler vorgegeben – der Künstler steht beim Song
+      if (S.situ && a.track.artist?.name) S.songs[a.p][a.i]!.title += ' – ' + a.track.artist.name
       sound(c, 'ding')
       return
     }
@@ -1110,6 +1195,19 @@ function apply(S: State, a: Action, c: Ctx) {
       return vote(S, c, a.p)
     case 'rpsPick':
       return rpsPick(S, c, a.p, a.v)
+    case 'situCard':
+    case 'situSkip': {
+      if (S.screen !== 'situWrite') return
+      const text = a.type === 'situCard' ? String(a.text || '').trim().slice(0, 160) : ''
+      if (a.type === 'situCard' && !text) {
+        toast(c, 'Erst eine Situation eintippen.')
+        return
+      }
+      if (text) setSituCard(S, c, S.duel, text)
+      S.screen = 'pick'
+      sound(c, 'chime')
+      return
+    }
 
     /* ---- Runde / Endstand ---- */
     case 'nextRound': {
@@ -1122,6 +1220,13 @@ function apply(S: State, a: Action, c: Ctx) {
         S.screen = 'draft'
         toast(c, 'Neue Runde — gleiche Paarung, voller Topf.')
         return
+      }
+      if (S.situ) {
+        // „Was läuft?“: nächste Runde direkt mit neuen Karten
+        S.round++
+        resetRound(S, c)
+        save(c)
+        return startSitu(S, c)
       }
       S.round++
       for (let p = 1; p <= S.players; p++)

@@ -24,8 +24,10 @@ interface Cut {
 }
 
 /** Die drei großen Momente (Tims Wunsch): Rundenstart → Rad, Rad → erste Battle, Battles → Siegerehrung. */
-function showOf(cut: Cut | null, prevKey: string | null): Cut | null {
+function showOf(cut: Cut | null, prevKey: string | null, S: State): Cut | null {
   if (!cut) return cut
+  // „Was läuft?“ startet ohne Rad: großer Auftakt direkt zur ersten Situation
+  if (S.situ && !S.sd && S.duel === 0 && /^(pick|songs)-/.test(cut.key) && (!prevKey || prevKey.startsWith('round'))) return { ...cut, title: 'Was läuft?', sub: 'Runde ' + S.round + ' · ' + N(S) + ' Situationen', kind: 'roll', show: true }
   if (cut.kind === 'roll') return { ...cut, show: true, title: cut.title, sub: cut.sub }
   if (prevKey && prevKey.startsWith('draft') && /^(pick|songs|duel|listen)-/.test(cut.key)) return { ...cut, key: cut.key, title: 'Let’s Battle', sub: 'Die Songs entscheiden', kind: 'battle', show: true, num: undefined }
   if (cut.key.startsWith('round-') || cut.key === 'final') return { ...cut, show: true }
@@ -41,7 +43,7 @@ function wipeOf(S: State, prevKey: string | null): Cut | null {
   const n = S.duel + 1
   const p = pts(S, n)
   const last = !S.sd && n === N(S)
-  const battle = S.sd ? 'Sudden Death' : 'Song Battle ' + n
+  const battle = S.sd ? 'Sudden Death' : (S.situ ? 'Situation ' : 'Song Battle ') + n
   const classic = !S.scoring || S.scoring === 'classic'
   const slot = S.sd ? 'Ein Song. Eine Entscheidung.' : last ? 'Das letzte Battle · ×' + p : classic && p === 2 ? 'Platz #' + n + ' · doppelte Punkte' : 'Platz #' + n + (classic ? '' : ' · ' + p + (p === 1 ? ' Punkt' : ' Punkte'))
   switch (S.screen) {
@@ -58,6 +60,8 @@ function wipeOf(S: State, prevKey: string | null): Cut | null {
       return prevKey === 'pick-' + d
         ? { key: 'duel-' + d, title: 'VS', sub: battle + ' · wer hat den besseren Song?', kind: 'vs' }
         : { key: 'duel-' + d, title: battle, sub: slot, kind: 'battle', num: S.sd ? undefined : n }
+    case 'situWrite':
+      return { key: 'situw-' + S.round, title: 'Letzte Karte', sub: (S.situWriter ? pname(S, S.situWriter) : '') + ' schreibt die Situation', kind: 'plain' }
     case 'round':
       return { key: 'round-' + S.round, title: 'Abpfiff', sub: 'Runde ' + S.round + ' ist entschieden', kind: 'final' }
     case 'final':
@@ -97,7 +101,7 @@ function cutOf(S: State, prevKey: string | null): Cut | null {
 
 export function SceneCut({ S }: { S: State }) {
   const last = useRef<string | null>(null)
-  const cut = showOf(cutOf(S, last.current), last.current)
+  const cut = showOf(cutOf(S, last.current), last.current, S)
   const [shown, setShown] = useState<Cut | null>(null)
   const key = cut?.key ?? null
   useEffect(() => {

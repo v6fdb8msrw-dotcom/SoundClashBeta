@@ -12,6 +12,7 @@ import { ArtImg, AvImg, Btn, Tilt, useAudio } from '../ui/primitives'
 import { Vinyl } from '../ui/Vinyl'
 import { QrCorner } from '../ui/PairPanel'
 import { RpsStage } from './RpsStage'
+import { SituCard } from '../ui/SituCard'
 import { useHost } from '../ui/PairDialog'
 import { voterRoles } from '../remote/host'
 import { Crown, ExternalLink, Hand, Monitor, Music2, Pause, Play, RotateCcw } from '../ui/icons'
@@ -113,14 +114,16 @@ function Card({ S, p, idx }: { S: State; p: number; idx: number }) {
             <AvImg S={S} p={p} className="dpav" />
             <span className="dpname">{pname(S, p)}</span>
           </div>
-          <div className="dart">
-            <ArtImg n={a} style={{ width: 50, height: 50, borderRadius: 12 }} />
-            <span>
-              <span className="lbl">Künstler</span>
-              <br />
-              <span className="nm">{a}</span>
-            </span>
-          </div>
+          {S.situ ? null : (
+            <div className="dart">
+              <ArtImg n={a} style={{ width: 50, height: 50, borderRadius: 12 }} />
+              <span>
+                <span className="lbl">Künstler</span>
+                <br />
+                <span className="nm">{a}</span>
+              </span>
+            </div>
+          )}
           <div className="dsong">
             <div className="top">
               <span className={'coverwrap' + (on ? ' playing' : '')}>
@@ -139,10 +142,10 @@ function Card({ S, p, idx }: { S: State; p: number; idx: number }) {
                 <button className={'lnk ' + (on ? 'on' : '')} data-pv3={k} data-url={so.preview || ''} onClick={() => play(so.preview || '', k)}>
                   {on ? (<><Pause /> Pause</>) : (<><Play /> 30 Sek</>)}
                 </button>
-                <a className="lnk" href={spot(a, so.title || '')} target="_blank" rel="noopener">
+                <a className="lnk" href={spot(S.situ ? '' : a, so.title || '')} target="_blank" rel="noopener">
                   <ExternalLink /> Spotify
                 </a>
-                <a className="lnk" href={yt(a, so.title || '')} target="_blank" rel="noopener">
+                <a className="lnk" href={yt(S.situ ? '' : a, so.title || '')} target="_blank" rel="noopener">
                   <ExternalLink /> YouTube
                 </a>
               </div>
@@ -204,8 +207,9 @@ export function Duel({ S }: { S: State }) {
         <motion.div className="big" initial={env.reduce ? false : { scale: 0.7, opacity: 0, letterSpacing: '0.4em' }} animate={{ scale: 1, opacity: 1, letterSpacing: '0.02em' }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
           {sd ? 'Sudden Death' : 'Platz ' + pos + ' · ' + pt + (pt === 1 ? ' Punkt' : ' Punkte')}
         </motion.div>
+        {S.situ ? <SituCard S={S} small /> : null}
         {S.phoneMode && S.audience && S.votePhase === 'tally' ? <p className="lede vs-lede">Alle Songs gehört – jetzt am Handy abstimmen</p> : null}
-        {sd ? (
+        {sd && !S.situ ? (
           <p className="lede">
             {sameArt(S) || new Set(parts(S).map((q) => sdArt(S, q))).size === 1 ? (
               <>

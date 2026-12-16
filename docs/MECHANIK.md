@@ -449,3 +449,23 @@ Einrichtung → „Punkte pro Platz“ (neben „Länge“). Gilt für Sound Cla
 - **Steigend:** Platz n bringt n Punkte (1, 2, 3, 4, 5 …).
 Die Überschrift zeigt die Punktfolge für die gewählte Song-Anzahl. Gespeichert als `scoring` (nur wenn nicht
 klassisch, sonst bleibt der gespeicherte Spielstand wie bisher). Geprüft mit Unit-Tests.
+
+## 15. „Was läuft?“ – Situations-Modus (Tims Wunsch, 15.12.2026)
+
+Neue Kachel in der Einrichtung neben Klassisch/Favoriten/Gleicher Künstler/Turnier. Kein Künstler-Topf,
+kein Glücksrad.
+1. **Karten:** Ein einziger großer Stapel (`src/data/situations.ts`, 345 Karten: Alltag, peinlich,
+   18+, Party, Familie, Arbeit, Zocken, schräg, reine Musikfragen – bewusst ohne Kategorien, 18+ immer
+   drin). Pro Runde werden so viele Karten gezogen, wie „Situationen pro Runde“ eingestellt ist (5/7/10/15).
+   Gespielte Karten kommen erst wieder, wenn der Stapel durch ist (`situSeen` im Spielstand).
+2. **Ablauf pro Karte:** wie ein Sound-Clash-Duell – die Karte steht groß da, alle wählen **frei** einen
+   Song (Suche über ganz Deezer, ohne Suchbegriff die aktuellen Charts), dann Aufdecken, Abstimmen
+   (nicht für den eigenen Song), bei Stimmengleichheit Schere-Stein-Papier. Songwahl immer vor jeder Karte.
+3. **Letzte Karte:** schreibt, wer gerade hinten liegt (bei Gleichstand der Zufall) – am eigenen Handy
+   oder am Hauptgerät. „Karte aus dem Stapel nehmen“ behält die gezogene Karte.
+4. **Punkte:** wie gewählt (Klassisch/Stufen/Steigend, §14). Gleichstand am Ende: Sudden Death mit einer
+   neuen Karte (mit Handys entscheidet Schere-Stein-Papier, wer zuerst wählt; kein Song doppelt).
+5. Der Künstler steht beim Song im Titel („Mr. Brightside – The Killers“), weil es keinen Künstler-Platz gibt.
+6. Nächste Runde (Best of 3/5) startet direkt mit neuen Karten. Podest wie gewohnt.
+
+Gespeichert: `situ: true` und `situSeen` nur, wenn benutzt. Geprüft mit Unit-Tests.

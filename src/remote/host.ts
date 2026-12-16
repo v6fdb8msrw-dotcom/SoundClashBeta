@@ -156,6 +156,10 @@ function canAct(S: State, role: Role | null, m: PhoneMsg): boolean {
       return role === 1 && ctlButtons(S, playing).some((b) => b.a === m.a && (b.p ?? null) === (m.p ?? null))
     case 'favToggle':
       return typeof role === 'number' && role <= S.players && S.screen === 'setup' && S.favMode && typeof m.name === 'string' && m.name.length < 80
+    case 'situCard':
+    case 'situSkip':
+      // nur wer hinten liegt, schreibt die letzte Karte
+      return S.screen === 'situWrite' && role === S.situWriter && (m.t === 'situSkip' || (typeof m.text === 'string' && m.text.length <= 200))
   }
   return false
 }
@@ -187,6 +191,10 @@ function onPhone(m: PhoneMsg, peerId: string) {
     }
     case 'rps':
       return dispatch({ type: 'rpsPick', p: ph.role as number, v: m.v })
+    case 'situCard':
+      return dispatch({ type: 'situCard', text: m.text })
+    case 'situSkip':
+      return dispatch({ type: 'situSkip' })
     case 'spin':
       return dispatch({ type: 'spin' })
     case 'place':

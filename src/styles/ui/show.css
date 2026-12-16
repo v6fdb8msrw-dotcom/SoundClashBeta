@@ -609,3 +609,137 @@
     animation: none;
   }
 }
+
+/* ---------- „Was läuft?“: Situationskarte und letzte Karte ---------- */
+.situcard {
+  position: relative;
+  max-width: 760px;
+  margin: 10px auto 18px;
+  padding: clamp(18px, 3vw, 30px) clamp(20px, 4vw, 40px) clamp(18px, 3vw, 26px);
+  border-radius: var(--r-xl);
+  text-align: center;
+  perspective: 900px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 65%),
+    var(--glass-strong);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--hair));
+  box-shadow: var(--rim), var(--sh-2), 0 0 60px -20px var(--primary);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+.situcard::before,
+.situcard::after {
+  position: absolute;
+  font-family: var(--font-num);
+  font-size: clamp(60px, 8vw, 110px);
+  line-height: 1;
+  color: color-mix(in srgb, var(--primary) 35%, transparent);
+  pointer-events: none;
+}
+.situcard::before {
+  content: '“';
+  left: 14px;
+  top: 4px;
+}
+.situcard::after {
+  content: '”';
+  right: 14px;
+  bottom: -30px;
+}
+.sc-label {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--primary);
+}
+.sc-text {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(22px, 3.2vw, 40px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.sc-q {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.situcard.small {
+  max-width: 640px;
+  margin: 6px auto 12px;
+  padding: 12px 22px 14px;
+}
+.situcard.small .sc-label {
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.situcard.small .sc-text {
+  font-size: clamp(17px, 2.2vw, 24px);
+}
+.situcard.small::before,
+.situcard.small::after {
+  font-size: 54px;
+}
+.situwrite {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+}
+.sw-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.sw-av {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--pc);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--pc) 25%, transparent), 0 18px 40px -14px var(--pc);
+}
+.sw-title {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(30px, 5vw, 58px);
+  line-height: 1;
+}
+.sw-sub {
+  margin: 0;
+  color: var(--ink-2);
+}
+.sc-input {
+  width: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(20px, 2.8vw, 32px);
+  line-height: 1.2;
+}
+.sc-input::placeholder {
+  color: var(--ink-4);
+}
+.sw-drawn {
+  margin-top: 12px;
+}

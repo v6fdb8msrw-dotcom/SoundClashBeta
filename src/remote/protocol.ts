@@ -109,6 +109,9 @@ export interface HostView {
   /** Sudden Death im Handy-Modus: wer gerade einen Song wählen darf (null = alle, 0 = noch niemand). */
   sdTurn: number | null
   sdOrder: number[] | null
+  /** „Was läuft?“ (MECHANIK §15): Situationen statt Künstler, wer die letzte Karte schreibt */
+  situ: boolean
+  situWriter: number | null
 }
 
 export interface RpsView {
@@ -273,6 +276,8 @@ export function buildView(S: State, extra: ViewExtra = { nowPlaying: null, onlin
     rps: S.rps ? { key: S.rps.key, alive: S.rps.alive, picked: S.rps.alive.filter((p) => !!S.rps!.picks[p]), n: S.rps.n, last: S.rps.last, winner: S.rps.winner, purpose: S.rps.purpose || 'vote' } : null,
     sdTurn: sdTurn(S),
     sdOrder: S.sdOrder ?? null,
+    situ: !!S.situ,
+    situWriter: S.situWriter ?? null,
   }
 }
 
@@ -294,6 +299,8 @@ export type PhoneMsg =
   | { t: 'favToggle'; name: string }
   | { t: 'ctl'; a: CtlAction; p?: number }
   | { t: 'rps'; v: RpsSign; n: number }
+  | { t: 'situCard'; text: string }
+  | { t: 'situSkip' }
 
 /** Antwort des Hosts an ein Handy (z. B. eigene Stimme). */
 export interface PhoneState {
