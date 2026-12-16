@@ -647,3 +647,68 @@
 body[data-theme='graphit'] .hero3d .h3-rec {
   filter: grayscale(1) contrast(1.05) brightness(0.9);
 }
+
+/* Startseite reduziert (Tims Wunsch, Dez. 2026): kleinerer Kopf, Länge/Songs/Punkte unter „Feinheiten“,
+   daneben eine Zeile mit der aktuellen Einstellung */
+.setup-head {
+  min-height: 200px;
+}
+.setup-head .display {
+  font-size: clamp(32px, 4.4vw, 54px);
+  margin: 4px 0 6px;
+}
+.advtoggle .advsum {
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-left: 4px;
+}
+.advtoggle .advsum::before {
+  content: '·';
+  margin-right: 6px;
+}
+.hero3d {
+  height: 250px;
+}
+.hero3d.cap-only {
+  height: auto;
+}
+/* Handy hochkant: Modus-Kacheln als kompakte Zeilen (Symbol links, Titel und Satz rechts) */
+@media (max-width: 600px) {
+  .modetiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .modetile {
+    grid-template-columns: 40px 1fr;
+    column-gap: 12px;
+    row-gap: 2px;
+    min-height: 0;
+    padding: 12px 40px 12px 12px;
+  }
+  .modetile .mt-ico {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    align-self: center;
+  }
+  .modetile b {
+    font-size: 16px;
+  }
+  .modetile small {
+    font-size: 12.5px;
+  }
+  .modetile.on::after {
+    top: 50%;
+    margin-top: -11px;
+  }
+  .advtoggle {
+    height: auto;
+    min-height: 38px;
+    padding: 6px 14px;
+    text-align: left;
+  }
+  .advtoggle .advsum {
+    flex: 1;
+  }
+}

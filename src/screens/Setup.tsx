@@ -564,10 +564,6 @@ export function Setup({ S }: { S: State }) {
             <br />
             <em>Musikgeschmack?</em>
           </h2>
-          <p className="lede">
-            Künstler ziehen, blind auf Plätze setzen, dann tritt Song gegen Song
-            an. Wer am Ende die meisten Punkte holt, gewinnt.
-          </p>
         </div>
         <HeroStack S={S} />
       </div>
@@ -577,40 +573,6 @@ export function Setup({ S }: { S: State }) {
           <h2 style={{ margin: 0 }}>Spielmodus</h2>
         </div>
         <ModeTiles S={S} />
-        <div className="g2" style={{ marginTop: 18 }}>
-          <Seg
-            id="size"
-            label={S.situ ? "Situationen pro Runde" : "Songs pro Spieler"}
-            value={S.size}
-            onPick={pick("size")}
-            opts={[5, 7, 10, 15].map((v) => ({ v, t: String(v) }))}
-          />
-          <Seg
-            id="series"
-            label="Länge"
-            value={S.series}
-            onPick={pick("series")}
-            opts={[
-              { v: "single", t: "1 Runde" },
-              { v: "bo3", t: "Best of 3" },
-              { v: "bo5", t: "Best of 5" },
-            ]}
-          />
-          <Seg
-            id="scoring"
-            label={
-              "Punkte pro Platz · " +
-              Array.from({ length: N(S) }, (_, i) => pts(S, i + 1)).join("·")
-            }
-            value={S.scoring || "classic"}
-            onPick={pick("scoring")}
-            opts={[
-              { v: "classic", t: "Klassisch" },
-              { v: "steps", t: "Stufen" },
-              { v: "rising", t: "Steigend" },
-            ]}
-          />
-        </div>
         <button
           type="button"
           className={"advtoggle" + (adv ? " on" : "")}
@@ -618,12 +580,51 @@ export function Setup({ S }: { S: State }) {
           aria-expanded={adv}
           onClick={() => setAdv((a) => !a)}
         >
-          Feinheiten{" "}
+          Feinheiten
+          <span className="advsum">
+            {N(S)} {S.situ ? "Situationen" : "Songs"} ·{" "}
+            {S.series === "bo3" ? "Best of 3" : S.series === "bo5" ? "Best of 5" : "1 Runde"} ·{" "}
+            {S.scoring === "steps" ? "Stufen" : S.scoring === "rising" ? "Steigend" : "Klassisch"}
+          </span>{" "}
           <span className="chev">
             <ChevronDown />
           </span>
         </button>
         <div className={"adv" + (adv ? " open" : "")} aria-hidden={!adv}>
+          <div className="g2">
+            <Seg
+              id="size"
+              label={S.situ ? "Situationen pro Runde" : "Songs pro Spieler"}
+              value={S.size}
+              onPick={pick("size")}
+              opts={[5, 7, 10, 15].map((v) => ({ v, t: String(v) }))}
+            />
+            <Seg
+              id="series"
+              label="Länge"
+              value={S.series}
+              onPick={pick("series")}
+              opts={[
+                { v: "single", t: "1 Runde" },
+                { v: "bo3", t: "Best of 3" },
+                { v: "bo5", t: "Best of 5" },
+              ]}
+            />
+            <Seg
+              id="scoring"
+              label={
+                "Punkte pro Platz · " +
+                Array.from({ length: N(S) }, (_, i) => pts(S, i + 1)).join("·")
+              }
+              value={S.scoring || "classic"}
+              onPick={pick("scoring")}
+              opts={[
+                { v: "classic", t: "Klassisch" },
+                { v: "steps", t: "Stufen" },
+                { v: "rising", t: "Steigend" },
+              ]}
+            />
+          </div>
           <div className="g2">
             <Seg
               id="songMode"

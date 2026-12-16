@@ -38,6 +38,8 @@ src/ui/               Bausteine: Kopfleiste, Hintergrund, Partikel, Toast, Splas
 src/styles/           themes.css (Album-Themes), base, background, components, screens, games
 src/data/             catalog.json (Genres + Künstler-Cache), avatars.ts (eingebaute Avatare)
 src/remote/           Handy-Begleiter: host.ts (Hauptgerät), client.ts + RemoteApp.tsx (Handy), protocol.ts
+src/screens/Wheel3D.ts, Podium3D.ts  Glücksrad und Siegerehrung in 3D (three.js, erst bei Bedarf geladen;
+                      bei reduzierter Bewegung oder ohne WebGL die 2D-Fassung)
 src/ui/Vinyl.tsx      realistische Schallplatte (mit Cover als Picture-Disc); Hintergründe in Background.tsx,
                       Plattenspieler je Hintergrund zuschaltbar (BG_DECK in core/constants.ts)
 tests/                Playwright-Verhaltenstests, aufgezeichnete Deezer-Antworten, Referenzen
@@ -52,8 +54,9 @@ und Klassennamen des Originals für Bedienelemente und Ergebnisanzeigen (z. B. `
 Avatar-Auswahl bei Bedarf selbst (`reveal()` in `tests/helpers/driver.ts`), ebenso die eingeklappte
 Regel-Zeile der Startseite (`#rulesToggle`, `.rules-body`).
 
-Startseite (Tims Vorgabe): ① Spieler und ② Künstler-Topf immer sichtbar, Regeln als eine Zeile zum
-Aufklappen mit Schnellstart-Standard. Fernseher-Modus: `src/services/display.ts` setzt `--tvz`, CSS
+Startseite (Tims Vorgabe): ① Spieler und ② Künstler-Topf immer sichtbar, dazu die Modus-Kacheln.
+Songs pro Spieler, Länge und Punkte pro Platz liegen unter „Feinheiten“ (`#advToggle`, `.adv`), die
+Zeile daneben zeigt die aktuelle Einstellung. Handy: Modus-Kacheln als kompakte Zeilen. Fernseher-Modus: `src/services/display.ts` setzt `--tvz`, CSS
 zoomt `.wrap` (nicht die ganze Seite, sonst laufen `vw`-Maße über). Überblendungen zwischen den
 Spielphasen: `src/ui/SceneCut.tsx` (Wisch von links nach rechts, in beiden Modi).
 Spielbildschirme ohne Scrollen: `src/ui/Fit.tsx` (setzt `data-fit` am html und `--fitH`, verkleinert bei
