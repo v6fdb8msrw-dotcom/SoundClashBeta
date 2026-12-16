@@ -1,10 +1,10 @@
-import { joinRoom, type Room } from 'trystero'
+import { openRoom, type NetRoom } from './net'
 import { dispatch, getState, subscribe } from '../app/store'
 import { play, playing, stopAudio, subscribeAudio } from '../services/audio'
 import { allFull, drawer, parts, pickOrder, voteTotal } from '../core/game'
 import type { State } from '../core/types'
 import { MAX_PLAYERS } from '../core/constants'
-import { buildView, roomConfig, ctlButtons, duelKey, newCode, slimTrack, type PhoneMsg, type PhoneState, type Role } from './protocol'
+import { buildView, ctlButtons, duelKey, newCode, slimTrack, type PhoneMsg, type PhoneState, type Role } from './protocol'
 
 /**
  * Hauptgerät: öffnet einen Raum mit Spielcode, schickt den Spielstand an gekoppelte Handys
@@ -19,7 +19,7 @@ interface Phone {
   role: Role | null
 }
 
-let room: Room | null = null
+let room: NetRoom | null = null
 let code: string | null = null
 const phones = new Map<string, Phone>()
 /** Stimme je Handy für das aktuelle Duell. */
@@ -30,6 +30,8 @@ let sendAvatars: ((v: unknown, o?: { target?: string | string[] }) => void) | nu
 let sendMine: ((v: unknown, o?: { target?: string | string[] }) => void) | null = null
 let unsub: (() => void) | null = null
 let viewT: ReturnType<typeof setTimeout> | undefined
+/** Herzschlag: Handys merken so, wenn das Hauptgerät weg ist, und verbinden sich selbst neu. */
+let beatT: ReturnType<typeof setInterval> | undefined
 let lastAvatars = ''
 
 const listeners = new Set<() => void>()
@@ -61,6 +63,41 @@ function nowPlayingPlayer(): number | null {
   return m ? +m[1] : null
 }
 /** Spielerplätze mit verbundenem Handy. */
+/**
+ * Wer fehlt, hält niemanden auf (Idee aus „Die Quote“): Ein Spieler, dessen Handy schon verbunden war und
+ * seit GONE_MS weg ist, wird übersprungen – Songwahl gilt als fertig, sein Song wird aufgedeckt,
+ * bei Schere-Stein-Papier bekommt er ein Zufallszeichen, die letzte Karte kommt aus dem Stapel.
+ * Wer von Anfang an ohne Handy spielt (am Hauptgerät), ist davon nicht betroffen.
+ */
+const GONE_MS = 20000
+const everOnline = new Set<number>()
+const goneSince = new Map<number, number>()
+function gone(p: number) {
+  if (!everOnline.has(p)) return false
+  const t = goneSince.get(p)
+  return t !== undefined && Date.now() - t > GONE_MS
+}
+function watchdog() {
+  const S = getState()
+  const on = new Set(onlineRoles())
+  const now = Date.now()
+  everOnline.forEach((p) => {
+    if (on.has(p)) goneSince.delete(p)
+    else if (!goneSince.has(p)) goneSince.set(p, now)
+  })
+  if (!S.phoneMode) return
+  if ((S.screen === 'pick' || S.screen === 'songs') && !S.rps) {
+    const missing = parts(S).filter((q) => !S.ready[q])
+    if (missing.length && missing.length < parts(S).length && missing.every(gone)) missing.forEach((q) => dispatch({ type: 'phoneReady', p: q }))
+  }
+  if (S.screen === 'listen' && S.listen && !S.listen.shown && gone(S.listen.order[S.listen.idx])) dispatch({ type: 'listenPlay' })
+  if (S.rps && !S.rps.winner) {
+    const signs = ['rock', 'paper', 'scissors'] as const
+    S.rps.alive.filter((q) => !S.rps!.picks[q] && gone(q)).forEach((q) => dispatch({ type: 'rpsPick', p: q, v: signs[Math.floor(Math.random() * 3)] }))
+  }
+  if (S.screen === 'situWrite' && S.situWriter && gone(S.situWriter)) dispatch({ type: 'situSkip' })
+}
+
 export function onlineRoles(): number[] {
   const out = new Set<number>()
   phones.forEach((p) => typeof p.role === 'number' && out.add(p.role))
@@ -169,6 +206,7 @@ function onPhone(m: PhoneMsg, peerId: string) {
   phones.set(peerId, ph)
   if (m.t === 'hello') {
     ph.role = m.role === 'audience' || (typeof m.role === 'number' && m.role >= 1 && m.role <= MAX_PLAYERS) ? m.role : null
+    if (typeof ph.role === 'number') everOnline.add(ph.role)
     notify()
     pushView()
     pushMine(peerId)
@@ -242,7 +280,7 @@ export function startHost(): string {
   } catch {
     code = code || newCode()
   }
-  room = joinRoom(roomConfig(code), 'room-' + code)
+  room = openRoom(code)
   const view = room.makeAction('view')
   const avatars = room.makeAction('avatars')
   const mine = room.makeAction('mine')
@@ -269,6 +307,11 @@ export function startHost(): string {
     viewT = setTimeout(() => pushView(), 120)
   })
   unsub = () => (u1(), u2())
+  clearInterval(beatT)
+  beatT = setInterval(() => {
+    if (phones.size) pushView()
+    watchdog()
+  }, 4000)
   votesKey = duelKey(getState())
   notify()
   return code
@@ -277,6 +320,7 @@ export function startHost(): string {
 export function stopHost() {
   unsub?.()
   unsub = null
+  clearInterval(beatT)
   void room?.leave()
   room = null
   code = null
@@ -298,4 +342,61 @@ export function resumeHost() {
   } catch {
     // ignorieren
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Testspieler (Idee aus „Die Quote“): ?bots=N                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Testspieler spielen über dieselben Handy-Nachrichten mit wie echte Handys (alles läuft durch `canAct`).
+ * Sie übernehmen die Spieler 2 bis N+1. Spieler 1 bleibt frei – zum Testen mit einem echten Handy
+ * oder einem zweiten Tab (`?join=CODE&net=local`). Nur zum Entwickeln, nicht im normalen Spiel.
+ */
+export function startBots(n: number) {
+  startHost()
+  const ids: { id: string; role: number }[] = []
+  for (let k = 0; k < n; k++) {
+    const id = 'bot-' + (k + 2)
+    phones.set(id, { role: null })
+    onPhone({ t: 'hello', role: k + 2 }, id)
+    ids.push({ id, role: k + 2 })
+  }
+  const voted = new Set<string>()
+  let lastListen = ''
+  setInterval(() => {
+    const S = getState()
+    for (const { id, role: p } of ids) {
+      if (p > S.players) continue
+      const say = (m: PhoneMsg) => onPhone(m, id)
+      if (S.screen === 'draft') {
+        if (S.pending?.player === p) say({ t: 'place', pos: Math.max(0, (S.sameArtist ? S.lineup[1] : S.lineup[p]).indexOf(null)) })
+        else if (!S.pending && !S.spin && drawer(S) === p) say({ t: 'spin' })
+      }
+      if (S.rps && !S.rps.winner && S.rps.alive.includes(p) && !S.rps.picks[p]) {
+        say({ t: 'rps', v: (['rock', 'paper', 'scissors'] as const)[Math.floor(Math.random() * 3)], n: S.rps.n })
+        continue
+      }
+      if ((S.screen === 'pick' || S.screen === 'songs') && parts(S).includes(p) && !S.ready[p]) {
+        const idxs = S.screen === 'songs' ? (S.songs[p] || []).map((_, i) => i) : [S.sd ? 0 : S.duel]
+        idxs.forEach((i) => !(S.songs[p] || [])[i] && say({ t: 'manualSong', i, text: 'Testsong ' + p + '.' + (i + 1) }))
+        say({ t: 'pickDone' })
+      }
+      if (S.screen === 'listen' && S.listen && S.listen.order[S.listen.idx] === p) {
+        const k = S.round + '-' + S.duel + '-' + S.listen.idx
+        if (!S.listen.shown) say({ t: 'reveal' })
+        else if (lastListen === k) say({ t: 'listenNext' })
+        lastListen = k
+      }
+      if (S.screen === 'duel' && S.audience && S.votePhase === 'tally') {
+        const key = duelKey(S) + '|' + id
+        const others = parts(S).filter((q) => q !== p)
+        if (!voted.has(key) && others.length) {
+          voted.add(key)
+          say({ t: 'vote', p: others[Math.floor(Math.random() * others.length)], key: duelKey(S) })
+        }
+      }
+      if (S.screen === 'situWrite' && S.situWriter === p) say({ t: 'situCard', text: 'Testspieler ' + p + ' schreibt: Du stehst im Regen ohne Schirm.' })
+    }
+  }, 1500)
 }

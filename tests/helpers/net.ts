@@ -91,3 +91,31 @@ export async function mockNetwork(ctx: BrowserContext): Promise<void> {
     route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
   )
 }
+
+/* ------------------------------------------------------------------
+ * Handy-Tests ohne Internet-Koppelserver: NET=local (Idee aus „Die Quote“)
+ * Hauptgerät und Handys laufen dann im selben Browser-Profil und reden über BroadcastChannel
+ * (`?net=local`). Ohne NET=local bleibt alles wie bisher: echte Kopplung über Nostr-Relays.
+ * ------------------------------------------------------------------ */
+export const NET_LOCAL = process.env.NET === 'local'
+export const hostUrl = (base: string) => (NET_LOCAL ? base + '?net=local' : base)
+export const joinUrl = (base: string, code: string) => base + '?join=' + code + (NET_LOCAL ? '&net=local' : '')
+
+/** Ein „Gerät“: normal ein eigenes Browser-Profil, mit NET=local ein weiterer Tab im Profil des Hauptgeräts. */
+export async function deviceContext(
+  browser: { newContext(o?: Parameters<import('@playwright/test').Browser['newContext']>[0]): Promise<BrowserContext> },
+  shared: BrowserContext,
+  opts: Parameters<import('@playwright/test').Browser['newContext']>[0] = {},
+): Promise<BrowserContext> {
+  if (!NET_LOCAL) return browser.newContext(opts)
+  const shim = {
+    newPage: async () => {
+      const p = await shared.newPage()
+      if (opts?.viewport) await p.setViewportSize(opts.viewport)
+      return p
+    },
+    route: async () => undefined,
+    close: async () => undefined,
+  }
+  return shim as unknown as BrowserContext
+}

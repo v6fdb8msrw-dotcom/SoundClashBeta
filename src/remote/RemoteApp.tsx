@@ -8,7 +8,7 @@ import { MQ, TQ, dzSearchArtist, loadTopsFor, markFree, onSongQuery, trackList }
 import { Eq, useAudio, useDeezer } from '../ui/primitives'
 import { RPS, RpsIcon, rpsLabel } from '../ui/Rps'
 import { Vinyl } from '../ui/Vinyl'
-import { ask, chooseRole, connect, getClient, subscribeClient } from './client'
+import { ask, chooseRole, connect, getClient, lastHeard, subscribeClient } from './client'
 import { viewArtist, type HostView, type Role } from './protocol'
 
 /**
@@ -151,7 +151,7 @@ function SongPicker({ V, me, i, artist }: { V: HostView; me: number; i: number; 
                 <span className="r-meta">
                   <b>{t.title_short || t.title}</b>
                   <small>
-                    {artist} · {mmss(t.duration)}
+                    {t.artist?.name || artist} · {mmss(t.duration)}
                   </small>
                 </span>
                 {isSel ? <span className="r-check">✓</span> : null}
@@ -407,7 +407,7 @@ function Vote({ V, me, mineVote, avatars }: { V: HostView; me: Role; mineVote: n
               {so?.cover ? <img className="r-vcover" src={so.cover} alt="" /> : <ArtistPic V={V} name={a} size={56} />}
               <span className="r-meta">
                 <b>{so?.title || 'Kein Song gewählt'}</b>
-                <small>{a}</small>
+                {V.situ ? null : <small>{a}</small>}
               </span>
               {V.audience ? <span className="r-pct">{pct}%</span> : null}
             </span>
@@ -473,7 +473,7 @@ function RevealPhone({ V, me, avatars }: { V: HostView; me: number; avatars: Rec
         </div>
         <p className="r-songline">
           <b>{L.shown || mine ? so?.title || 'Kein Song gewählt' : 'Noch geheim'}</b>
-          <small>{a}</small>
+          {V.situ ? null : <small>{a}</small>}
         </p>
         {mine ? (
           <div className="r-revealctl">
@@ -901,6 +901,17 @@ export function RemoteApp({ code }: { code: string }) {
   const lastHot = useRef('')
   useEffect(() => connect(code), [code])
   usePhoneUpdate()
+  const [, tick] = useState(0)
+  useEffect(() => {
+    // Funkstille: Hört das Handy 13 s nichts vom Hauptgerät, lädt es neu und setzt sich wieder an seinen Platz
+    // (Rolle und Code bleiben in sessionStorage und im Link). Idee aus „Die Quote“.
+    const t = setInterval(() => {
+      tick((x) => x + 1)
+      const h = lastHeard()
+      if (h && !document.hidden && Date.now() - h > 13000) location.reload()
+    }, 1000)
+    return () => clearInterval(t)
+  }, [])
   useLayoutEffect(() => {
     if (st.view) document.body.setAttribute('data-theme', st.view.theme)
   }, [st.view?.theme, st.view])
@@ -952,7 +963,16 @@ export function RemoteApp({ code }: { code: string }) {
             <Vinyl spinning size={150} />
             <p className="r-title">Verbinde mit dem Hauptgerät …</p>
             <p className="r-hint">Code {code}</p>
-            {Date.now() - st.since > 12000 ? <p className="r-hint">Dauert es lange? Am Hauptgerät „📱 Handys koppeln“ geöffnet lassen und dasselbe WLAN nutzen.</p> : null}
+            {Date.now() - st.since > 12000 ? (
+              <>
+                <p className="r-hint">Dauert es lange? Ist Sound Clash am Hauptgerät noch offen? Am besten sind alle im selben WLAN. Sonst den QR-Code neu scannen.</p>
+                <div className="r-actions" style={{ justifyContent: 'center' }}>
+                  <button className="r-primary" onClick={() => location.reload()}>
+                    Neu versuchen
+                  </button>
+                </div>
+              </>
+            ) : null}
           </motion.div>
         ) : me === null || pickRole ? (
           <motion.div key="role" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onClick={() => setPickRole(false)}>

@@ -1,5 +1,5 @@
-import { devices, expect, test, type Page } from '@playwright/test'
-import { mockNetwork, silentWav } from './helpers/net'
+import { devices, expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { mockNetwork, silentWav, deviceContext, hostUrl, joinUrl } from './helpers/net'
 
 const SHOT = (page: Page, name: string) =>
   process.env.SHOTS ? page.waitForTimeout(700).then(() => page.screenshot({ path: 'docs/screenshots/' + name + '.jpg', type: 'jpeg', quality: 78, scale: 'css' })) : Promise.resolve()
@@ -16,7 +16,9 @@ test('Handy-Modus · alles am Handy, Songs nacheinander am Hauptgerät', async (
   test.setTimeout(300_000)
   // 30 Sek stille Hörprobe, damit kein Song während der Prüfungen von selbst endet
   const longWav = silentWav(30)
+  let shared: BrowserContext | null = null
   const ctx = async (opts: Parameters<typeof browser.newContext>[0]) => {
+    if (shared) return deviceContext(browser, shared, { reducedMotion: process.env.SHOTS ? 'no-preference' : 'reduce', serviceWorkers: 'block', ...opts })
     const c = await browser.newContext({ reducedMotion: process.env.SHOTS ? 'no-preference' : 'reduce', serviceWorkers: 'block', ...opts })
     await mockNetwork(c)
     await c.route(/https:\/\/[^/]*preview[^/]*\.dzcdn\.net\/.*/, (route) =>
@@ -25,8 +27,9 @@ test('Handy-Modus · alles am Handy, Songs nacheinander am Hauptgerät', async (
     return c
   }
   const hostCtx = await ctx({ viewport: { width: 1440, height: 900 } })
+  shared = hostCtx
   const host = await hostCtx.newPage()
-  await host.goto(baseURL!)
+  await host.goto(hostUrl(baseURL!))
   // Handy-Button oben rechts öffnet das Koppeln (eigene Karte „Wie wird gesteuert“ gibt es nicht mehr)
   await host.locator('#pairBtn').click()
   const code = (await host.locator('#pairCode').textContent())!.trim()
@@ -34,7 +37,7 @@ test('Handy-Modus · alles am Handy, Songs nacheinander am Hauptgerät', async (
 
   const join = async (role: string, dev: (typeof devices)[string]) => {
     const page = await (await ctx({ ...dev })).newPage()
-    await page.goto(baseURL! + '?join=' + code)
+    await page.goto(joinUrl(baseURL!, code))
     await page.locator(`[data-role="${role}"]`).waitFor({ timeout: 90_000 })
     return page
   }
@@ -178,6 +181,14 @@ test('Handy-Modus · alles am Handy, Songs nacheinander am Hauptgerät', async (
   await p1.locator('[data-ctl="voteClose"]').click({ timeout: 15_000 })
   await expect(host.locator('#voteAgain')).toBeVisible({ timeout: 15_000 })
   await SHOT(p1, 'handy-14-spielleiter')
+  // 1 : 1 → Schere-Stein-Papier am Handy (MECHANIK §13); der Spielleiter kann es nicht überspringen
+  await expect(p1.locator('[data-ctl="vwin"]')).toHaveCount(0)
+  await expect(host.locator('.rps-card')).toBeVisible({ timeout: 15_000 })
+  await p1.locator('[data-rrps="paper"]').click({ timeout: 15_000 })
+  await p2.locator('[data-rrps="rock"]').click({ timeout: 15_000 })
+  await expect(p1.locator('.r-rps-win')).toContainText('Du gewinnst', { timeout: 15_000 })
+  await SHOT(p1, 'handy-15-schere-stein-papier')
+  // danach vergibt der Spielleiter die Punkte an den Sieger
   await p1.locator('[data-ctl="vwin"]').first().click({ timeout: 15_000 })
   await expect(host.locator('.duelhead')).toHaveCount(0, { timeout: 15_000 })
 

@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test'
-import { mockNetwork } from './helpers/net'
+import { mockNetwork, deviceContext, hostUrl, joinUrl } from './helpers/net'
 
 const SHOT = (page: import('@playwright/test').Page, name: string) =>
   process.env.SHOTS ? page.waitForTimeout(600).then(() => page.screenshot({ path: 'docs/screenshots/' + name + '.jpg', type: 'jpeg', quality: 78, scale: 'css' })) : Promise.resolve()
@@ -16,17 +16,17 @@ test('Favoriten · Handy sucht Künstler und legt sie in den Topf', async ({ bro
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
   await mockNetwork(hostCtx)
   const host = await hostCtx.newPage()
-  await host.goto(baseURL!)
+  await host.goto(hostUrl(baseURL!))
   await host.locator('[data-modetile="fav"]').click()
   await expect(host.locator('.ft-p')).toHaveCount(2)
   await host.locator('#pairBtn').click()
   const code = (await host.locator('#pairCode').textContent())!.trim()
   await host.locator('.modal-x').click()
 
-  const phoneCtx = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' })
+  const phoneCtx = await deviceContext(browser, hostCtx, { ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' })
   await mockNetwork(phoneCtx)
   const phone = await phoneCtx.newPage()
-  await phone.goto(baseURL! + '?join=' + code)
+  await phone.goto(joinUrl(baseURL!, code))
   await phone.locator('[data-role="1"]').waitFor({ timeout: 90_000 })
   await phone.locator('[data-role="1"]').click()
   await expect(phone.locator('.r-fav-search')).toBeVisible({ timeout: 30_000 })

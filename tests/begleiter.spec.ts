@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test'
-import { mockNetwork } from './helpers/net'
+import { mockNetwork, deviceContext, hostUrl, joinUrl } from './helpers/net'
 
 const SHOT = (page: import('@playwright/test').Page, name: string) =>
   process.env.SHOTS ? page.waitForTimeout(600).then(() => page.screenshot({ path: 'docs/screenshots/' + name + '.jpg', type: 'jpeg', quality: 78, scale: 'css' })) : Promise.resolve()
@@ -17,7 +17,7 @@ test('Begleiter · koppeln, vom Handy drehen, setzen, Song wählen und abstimmen
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
   await mockNetwork(hostCtx)
   const host = await hostCtx.newPage()
-  await host.goto(baseURL!)
+  await host.goto(hostUrl(baseURL!))
   // Verhalten wie im Original prüfen: Songs nicht einzeln aufdecken
   await host.locator('#advToggle').click()
   await host.locator('[data-op="reveal"][data-v="0"]').click()
@@ -27,18 +27,18 @@ test('Begleiter · koppeln, vom Handy drehen, setzen, Song wählen und abstimmen
   expect(code).toMatch(/^[A-Z2-9]{5}$/)
   await SHOT(host, 'mac-13-handys-koppeln')
 
-  const phoneCtx = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' })
+  const phoneCtx = await deviceContext(browser, hostCtx, { ...devices['iPhone 13'], reducedMotion: 'reduce', serviceWorkers: 'block' })
   await mockNetwork(phoneCtx)
   const phone = await phoneCtx.newPage()
-  await phone.goto(baseURL! + '?join=' + code)
+  await phone.goto(joinUrl(baseURL!, code))
   await phone.locator('[data-role="1"]').waitFor({ timeout: 90_000 })
   await SHOT(phone, 'handy-1-rolle')
   await phone.locator('[data-role="1"]').click()
   await expect(host.locator('.pair-phones')).toContainText('P1', { timeout: 30_000 })
 
-  const fan = await (await browser.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce', serviceWorkers: 'block' })).newPage()
+  const fan = await (await deviceContext(browser, hostCtx, { ...devices['Pixel 7'], reducedMotion: 'reduce', serviceWorkers: 'block' })).newPage()
   await mockNetwork(fan.context())
-  await fan.goto(baseURL! + '?join=' + code)
+  await fan.goto(joinUrl(baseURL!, code))
   await fan.locator('[data-role="audience"]').waitFor({ timeout: 90_000 })
   await fan.locator('[data-role="audience"]').click()
   await expect(host.locator('.pair-phones')).toContainText('Publikum', { timeout: 30_000 })

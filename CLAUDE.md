@@ -76,6 +76,15 @@ UPDATE_GOLDEN_NEU=1 npx playwright test --project=neu                 # Referenz
 npm run icons        # App-Icons aus public/logo.svg
 ```
 
+Handy-Modus ohne Internet testen (Idee aus „Die Quote“): `?net=local` verbindet Hauptgerät und Handys über
+BroadcastChannel (Tabs im selben Browser, `src/remote/net.ts`), `?bots=N` lässt Testspieler P2…P(N+1) über
+die echten Handy-Nachrichten mitspielen (`startBots` in `host.ts`). Handy-Tab: `?join=CODE&net=local`.
+`NET=local npx playwright test …` lässt die Handy-Tests (begleiter, handymodus, favoriten) so laufen.
+
+Am Spieleabend: Hauptgerät schickt alle 4 s einen Herzschlag, ein Handy, das 13 s nichts hört, lädt neu
+und setzt sich wieder an seinen Platz. Bildschirm bleibt wach (`main.tsx`). Wer schon verbunden war und
+20 s fehlt, hält niemanden auf (`watchdog` in `host.ts`). Handys holen sich neue Versionen sofort.
+
 Tests nutzen echtes Chrome (`channel: 'chrome'`). Deezer-Antworten kommen aus `tests/fixtures/deezer`
 (fehlende werden einmal live geholt). `tests/live.spec.ts` spielt eine echte Deezer-Hörprobe.
 Der eingebaute Browser-Pane blockiert Service Worker – PWA nur mit Headless-Chrome prüfen.

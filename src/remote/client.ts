@@ -1,5 +1,5 @@
-import { joinRoom, type Room } from 'trystero'
-import { roomConfig, type HostView, type PhoneMsg, type PhoneState, type Role } from './protocol'
+import { openRoom, type NetRoom } from './net'
+import { type HostView, type PhoneMsg, type PhoneState, type Role } from './protocol'
 
 /** Handy-Seite: mit Spielcode beitreten, Ansicht empfangen, Wünsche senden. */
 
@@ -12,7 +12,7 @@ export interface ClientState {
   since: number
 }
 
-let room: Room | null = null
+let room: NetRoom | null = null
 let send: ((m: PhoneMsg) => void) | null = null
 let hostPeer: string | null = null
 let state: ClientState = { status: 'connecting', view: null, avatars: {}, mine: null, role: null, since: Date.now() }
@@ -29,6 +29,10 @@ export const getClient = () => state
 
 const roleKey = (code: string) => 'soundclash.app.role.' + code
 
+/** Wann das Handy zuletzt etwas vom Hauptgerät gehört hat (Herzschlag alle 4 s). */
+let heard = 0
+export const lastHeard = () => heard
+
 export function connect(code: string) {
   if (room) return
   let saved: Role | null = null
@@ -39,7 +43,7 @@ export function connect(code: string) {
     // ignorieren
   }
   set({ role: saved, since: Date.now() })
-  room = joinRoom(roomConfig(code), 'room-' + code)
+  room = openRoom(code)
   const view = room.makeAction('view')
   const avatars = room.makeAction('avatars')
   const mine = room.makeAction('mine')
@@ -49,6 +53,7 @@ export function connect(code: string) {
     else void msg.send(m as never)
   }
   view.onMessage = (v: unknown, meta: { peerId: string }) => {
+    heard = Date.now()
     hostPeer = meta.peerId
     set({ view: v as HostView, status: 'online' })
     if (state.role !== null && !helloSent) {

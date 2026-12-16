@@ -14,7 +14,7 @@ import { Setup } from './screens/Setup'
 import { Songs } from './screens/Songs'
 import { configureAudio } from './services/audio'
 import { dz } from './services/deezer'
-import { resumeHost } from './remote/host'
+import { resumeHost, startBots } from './remote/host'
 import { loadRivalry } from './services/rivalry'
 import { configureSfx } from './services/sfx'
 import { loadSettings, migrateLegacy } from './services/storage'
@@ -47,6 +47,9 @@ function boot() {
   dz('search/artist', { q: 'drake', limit: 1 }).catch(() => undefined)
   // Handy-Kopplung nach einem Neuladen fortsetzen (nur wenn sie vorher aktiv war)
   resumeHost()
+  // Testspieler zum Entwickeln: ?bots=N (am besten mit ?net=local)
+  const bots = Number(new URLSearchParams(location.search).get('bots')) || 0
+  if (bots > 0) startBots(Math.min(7, bots))
 }
 boot()
 
