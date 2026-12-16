@@ -305,7 +305,14 @@
   z-index: -1;
   pointer-events: none;
   background:
-    conic-gradient(from 160deg at 50% -10%, transparent 0 12deg, color-mix(in srgb, var(--pc) 30%, transparent) 16deg, transparent 22deg 30deg, color-mix(in srgb, #fff 14%, transparent) 33deg, transparent 38deg),
+    conic-gradient(
+      from 160deg at 50% -10%,
+      transparent 0 12deg,
+      color-mix(in srgb, var(--pc) 30%, transparent) 16deg,
+      transparent 22deg 30deg,
+      color-mix(in srgb, #fff 14%, transparent) 33deg,
+      transparent 38deg
+    ),
     radial-gradient(50% 60% at 50% 70%, color-mix(in srgb, var(--pc) 28%, transparent), transparent 70%);
   -webkit-mask: linear-gradient(#000 40%, transparent);
   mask: linear-gradient(#000 40%, transparent);
@@ -619,11 +626,12 @@
   border-radius: var(--r-xl);
   text-align: center;
   perspective: 900px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 65%),
-    var(--glass-strong);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 65%), var(--glass-strong);
   border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--hair));
-  box-shadow: var(--rim), var(--sh-2), 0 0 60px -20px var(--primary);
+  box-shadow:
+    var(--rim),
+    var(--sh-2),
+    0 0 60px -20px var(--primary);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
 }
@@ -710,7 +718,9 @@
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid var(--pc);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--pc) 25%, transparent), 0 18px 40px -14px var(--pc);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--pc) 25%, transparent),
+    0 18px 40px -14px var(--pc);
 }
 .sw-title {
   margin: 0;
@@ -901,4 +911,57 @@
 .duelcols .dcard.victor {
   translate: 0 -8px;
   scale: 1.06;
+}
+
+/* ---------- Siegerehrung in 3D (Podium3D.ts) ---------- */
+.podium.pod3 {
+  display: block;
+  height: clamp(340px, 56vh, 520px);
+  max-width: 900px;
+  padding: 0;
+}
+.pod3d {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.podium.pod3.on .pod3d {
+  opacity: 1;
+}
+.pod3-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+.pod3-label > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pod3-label .pod-name {
+  font-size: 19px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.pod3-label.first .pod-name {
+  font-size: 24px;
+  color: var(--pc);
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--pc) 60%, transparent),
+    0 2px 10px rgba(0, 0, 0, 0.8);
+}
+.pod3-label .pod-sub {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+.pod3-label .pod-crown {
+  position: static;
+  display: block;
+  margin: 0 0 2px;
 }

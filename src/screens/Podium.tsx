@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { env } from '../app/store'
-import { pcol, pname } from '../core/game'
+import { pav, pcol, pname } from '../core/game'
 import type { State } from '../core/types'
 import { burstAt } from '../ui/Fx'
 import { drumroll, tada, thump } from '../services/sfx'
@@ -41,6 +41,59 @@ export function Podium({ S, entries, delay = 0 }: { S: State; entries: PodiumEnt
     return () => ts.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // 3D-Bühne (three.js, erst bei Bedarf geladen); ohne WebGL oder bei reduzierter Bewegung das flache Podest
+  const box = useRef<HTMLDivElement>(null)
+  const labels = useRef<(HTMLDivElement | null)[]>([])
+  const [mode, setMode] = useState<'wait' | '3d' | 'flat'>(env.reduce ? 'flat' : 'wait')
+  useEffect(() => {
+    if (env.reduce) return
+    let alive = true,
+      pod: { dispose(): void } | null = null
+    void import('./Podium3D')
+      .then(({ createPodium3D }) => {
+        if (!alive || !box.current) return
+        pod = createPodium3D(
+          box.current,
+          stage.map((e, k) => ({ place: e.place, color: pcol(S, e.p), avatar: pav(S, e.p), at: at(e.i), first: e.i === 0, label: labels.current[k] })),
+        )
+        setMode(pod ? '3d' : 'flat')
+      })
+      .catch(() => alive && setMode('flat'))
+    return () => {
+      alive = false
+      pod?.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  if (mode !== 'flat')
+    return (
+      <div ref={box} className={'podium pod3 n' + stage.length + (mode === '3d' ? ' on' : '')} aria-label="Siegerehrung">
+        <motion.div className="pod-lights" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: at(0), duration: 0.6 }} style={{ ['--pc' as string]: pcol(S, top[0].p) }} />
+        {stage.map((e, k) => (
+          <div key={e.p} className={'pod3-label' + (e.i === 0 ? ' first' : '')} ref={(el) => void (labels.current[k] = el)} style={{ ['--pc' as string]: pcol(S, e.p) }}>
+            <motion.div
+              ref={e.i === 0 ? winRef : undefined}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: at(e.i) + 1.05, type: 'spring', stiffness: 260, damping: 18 }}
+            >
+              {e.i === 0 ? (
+                <motion.span
+                  className="pod-crown"
+                  initial={{ y: -50, rotate: -30, opacity: 0 }}
+                  animate={{ y: 0, rotate: -8, opacity: 1 }}
+                  transition={{ delay: at(0) + 1.3, type: 'spring', stiffness: 320, damping: 10 }}
+                >
+                  <Crown size={40} strokeWidth={1.7} />
+                </motion.span>
+              ) : null}
+              <b className="pod-name">{pname(S, e.p)}</b>
+              <small className="pod-sub">{e.sub}</small>
+            </motion.div>
+          </div>
+        ))}
+      </div>
+    )
   return (
     <div className={'podium n' + stage.length} aria-label="Siegerehrung">
       <motion.div className="pod-lights" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: at(0), duration: 0.6 }} style={{ ['--pc' as string]: pcol(S, top[0].p) }} />
@@ -56,7 +109,12 @@ export function Podium({ S, entries, delay = 0 }: { S: State; entries: PodiumEnt
               transition={{ delay: at(e.i) + 0.35, type: 'spring', stiffness: 260, damping: 13 }}
             >
               {first ? (
-                <motion.span className="pod-crown" initial={env.reduce ? false : { y: -60, rotate: -30, opacity: 0 }} animate={{ y: 0, rotate: -8, opacity: 1 }} transition={{ delay: at(0) + 0.9, type: 'spring', stiffness: 320, damping: 10 }}>
+                <motion.span
+                  className="pod-crown"
+                  initial={env.reduce ? false : { y: -60, rotate: -30, opacity: 0 }}
+                  animate={{ y: 0, rotate: -8, opacity: 1 }}
+                  transition={{ delay: at(0) + 0.9, type: 'spring', stiffness: 320, damping: 10 }}
+                >
                   <Crown size={44} strokeWidth={1.7} />
                 </motion.span>
               ) : null}
